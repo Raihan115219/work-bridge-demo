@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WorkBridge</title>
+  <meta name="description" content="WorkBridge connects workers and contractors: find work, hire, agree terms and track delivery.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101b36'/%3E%3Cpath d='M6 21c3-8 17-8 20 0M11 21v-5M16 21v-6M21 21v-5' stroke='white' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          colors: {
+            ink: '#101b36',
+            canvas: 'var(--canvas)',
+            brand: Object.fromEntries([50, 100, 200, 300, 500, 600, 700, 800, 900].map((n) => [n, `rgb(var(--brand-${n}) / <alpha-value>)`])),
+            side: { DEFAULT: 'var(--side)', line: 'var(--side-line)', text: 'var(--side-text)', strong: 'var(--side-strong)', hover: 'var(--side-hover)', on: 'var(--side-on)', ontext: 'var(--side-ontext)' }
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="stylesheet" href="css/styles.css?v=12">
+</head>
+<body class="bg-canvas font-sans text-ink antialiased">
+  <a href="#main" class="wb-skip" data-action="skip">Skip to content</a>
+  <div id="app"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="fixed z-[80] inset-x-3 bottom-20 md:bottom-5 md:left-auto md:right-5 md:w-[360px] flex flex-col gap-2 pointer-events-none" aria-live="polite" aria-atomic="false"></div>
+  <noscript><p style="padding:24px;font-family:sans-serif">WorkBridge needs JavaScript to run.</p></noscript>
+
+  <script src="js/data.js?v=12"></script>
+  <script src="js/store.js?v=12"></script>
+  <script src="js/ui.js?v=12"></script>
+  <script src="js/pages/public.js?v=12"></script>
+  <script src="js/pages/dashboards.js?v=12"></script>
+  <script src="js/pages/jobs.js?v=12"></script>
+  <script src="js/pages/hiring.js?v=12"></script>
+  <script src="js/pages/people.js?v=12"></script>
+  <script src="js/pages/messages.js?v=12"></script>
+  <script src="js/pages/contracts.js?v=12"></script>
+  <script src="js/pages/account.js?v=12"></script>
+  <script src="js/app.js?v=12"></script>
+</body>
+</html>
