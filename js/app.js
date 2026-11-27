@@ -31,7 +31,7 @@
       ['contracts', 'My Workers', 'hard-hat', review], ['messages', 'Messages', 'message-circle', unread], ['profile', 'Company Profile', 'building-2']
     ];
   }
-  const prefix = () => (state.session.role === 'contractor' ? 'c' : 'w');
+  const prefix = () => (state.session.role === 'contractor' ? 'contractor' : 'worker');
   const isActive = (key) => current && current.nav === key;
 
   function sidebarCollapsed() {
@@ -67,7 +67,7 @@
         ${drawer ? `<button type="button" data-action="drawer-close" aria-label="Close menu" class="w-10 h-10 ${sideBtn}">${icon('x', 'w-5 h-5')}</button>` : compact ? '' : `<button type="button" data-action="toggle-sidebar" aria-label="${toggle}" title="${toggle}" class="w-9 h-9 ${sideBtn}">${icon('panel-left-close', 'w-[18px] h-[18px]')}</button>`}
       </div>
       <nav class="flex-1 overflow-y-auto wb-noscrollbar p-3" aria-label="${state.session.role === 'worker' ? 'Worker' : 'Contractor'} navigation">
-        ${state.session.role === 'contractor' ? `<a href="#/c/post-job" ${compact ? 'title="Post a Job" aria-label="Post a Job"' : ''} class="mb-3 flex items-center justify-center gap-2 rounded-[10px] bg-brand-600 hover:bg-brand-500 text-white font-medium text-sm min-h-[44px] transition-colors">${icon('plus', 'w-[18px] h-[18px]')}${compact ? '' : '<span>Post a Job</span>'}</a>` : ''}
+        ${state.session.role === 'contractor' ? `<a href="#/contractor/post-job" ${compact ? 'title="Post a Job" aria-label="Post a Job"' : ''} class="mb-3 flex items-center justify-center gap-2 rounded-[10px] bg-brand-600 hover:bg-brand-500 text-white font-medium text-sm min-h-[44px] transition-colors">${icon('plus', 'w-[18px] h-[18px]')}${compact ? '' : '<span>Post a Job</span>'}</a>` : ''}
         ${navList(navItems(state.session.role), compact)}
       </nav>
       <div class="p-3 border-t border-side-line space-y-1">
@@ -136,8 +136,8 @@
       const final = el.textContent;
       const target = Number(final.replace(/[^0-9.]/g, ''));
       if (!target) return;
-      const money = final.startsWith('$');
-      const format = (n) => `${money ? '$' : ''}${Math.round(n).toLocaleString('en-US')}`;
+      const money = final.startsWith('₹');
+      const format = (n) => `${money ? '₹' : ''}${Math.round(n).toLocaleString('en-IN')}`;
       const start = performance.now();
       const done = () => { el.textContent = final; };
       const step = (now) => {
@@ -152,6 +152,16 @@
   }
 
   /* ---------- routing ---------- */
+  /* Workers live under #/worker/…, contractors under #/contractor/…
+     Old short links (#/w/…, #/c/…) are moved to the new address. */
+  const LEGACY = { w: 'worker', c: 'contractor' };
+  function upgradeLegacyHash() {
+    const m = location.hash.match(/^#\/(w|c)(\/.*|$)/);
+    if (!m) return false;
+    location.replace(`#/${LEGACY[m[1]]}${m[2] || '/dashboard'}`);
+    return true;
+  }
+
   function parse() {
     const raw = location.hash.replace(/^#\/?/, '');
     const [path, qs] = raw.split('?');
@@ -178,17 +188,18 @@
   });
 
   function render() {
+    if (upgradeLegacyHash()) return;
     const { path, query } = parse();
     const samePath = path === lastPath;
     const scrollY = window.scrollY;
     const root = path.split('/')[0];
     const app = document.getElementById('app');
 
-    if (root === 'w' || root === 'c') {
-      const role = root === 'w' ? 'worker' : 'contractor';
-      if (state.session.role !== role) A.setRole(role);
+    if (root === 'worker' || root === 'contractor') {
+      if (state.session.role !== root) A.setRole(root);
+      if (!path.includes('/')) { location.replace(`#/${root}/dashboard`); return; }
     }
-    if (!samePath && !path.startsWith('c/post-job')) WB.resetWizard();
+    if (!samePath && !path.startsWith('contractor/post-job')) WB.resetWizard();
 
     const found = match(path);
     if (!found) {
@@ -288,7 +299,7 @@
     const next = state.session.role === 'worker' ? 'contractor' : 'worker';
     drawer(false);
     A.setRole(next);
-    WB.nav(next === 'worker' ? '#/w/dashboard' : '#/c/dashboard');
+    WB.nav(next === 'worker' ? '#/worker/dashboard' : '#/contractor/dashboard');
   });
   WB.action('sign-out', () => { A.setRole(null); WB.nav('#/'); });
 

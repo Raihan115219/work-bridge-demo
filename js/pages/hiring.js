@@ -14,7 +14,7 @@
   const emptyJob = () => ({
     title: '', category: '', description: '', skills: [], experienceLevel: 'Intermediate', responsibilities: [], requirements: [],
     location: S.me().location, workMode: 'On-site', jobType: 'Contract', workersNeeded: 1, startDate: U.todayStr(14), duration: '', schedule: '', deadline: '',
-    paymentType: 'Hourly', rateMin: '', rateMax: '', currency: 'USD', benefits: ''
+    paymentType: 'Hourly', rateMin: '', rateMax: '', currency: 'INR', benefits: ''
   });
 
   function validate(step, d, publishing) {
@@ -95,8 +95,8 @@
       const per = { Hourly: 'per hour', Daily: 'per day', 'Fixed price': 'total' }[d.paymentType];
       return grid(`
         ${U.field('paymentType', 'How do you pay?', U.select('paymentType', [['Hourly', 'By the hour'], ['Daily', 'By the day'], ['Fixed price', 'One price for the whole job']], d.paymentType), { required: true, cls: 'sm:col-span-2' })}
-        ${U.field('rateMin', `Pay from ($ ${per})`, U.input('rateMin', d.rateMin, { type: 'number', min: 1, step: 'any' }), { required: true })}
-        ${U.field('rateMax', `Up to ($ ${per})`, U.input('rateMax', d.rateMax, { type: 'number', min: 1, step: 'any' }), { optional: true })}
+        ${U.field('rateMin', `Pay from (₹ ${per})`, U.input('rateMin', d.rateMin, { type: 'number', min: 1, step: 'any' }), { required: true })}
+        ${U.field('rateMax', `Up to (₹ ${per})`, U.input('rateMax', d.rateMax, { type: 'number', min: 1, step: 'any' }), { optional: true })}
         ${U.field('benefits', 'Extras', U.textarea('benefits', d.benefits, { rows: 2, placeholder: 'e.g. Parking, tools supplied, weekly pay' }), { optional: true, cls: 'sm:col-span-2' })}`);
     }
     const j = asJob();
@@ -122,7 +122,7 @@
         <form id="job-form" novalidate>${stepBody(step)}<button type="submit" class="hidden">Continue</button></form>
       </div>
       <div class="mt-4 flex flex-col-reverse sm:flex-row gap-2">
-        ${step > 0 ? btn('Back', { icon: 'arrow-left', data: { nav: 'back' } }) : btn('Cancel', { variant: 'ghost', href: '#/c/jobs' })}
+        ${step > 0 ? btn('Back', { icon: 'arrow-left', data: { nav: 'back' } }) : btn('Cancel', { variant: 'ghost', href: '#/contractor/jobs' })}
         <span class="flex-1"></span>
         ${live ? '' : btn('Save as Draft', { icon: 'save', data: { nav: 'draft' } })}
         ${step < 3 ? btn('Next', { variant: 'primary', icon: 'arrow-right', data: { nav: 'next' } }) : btn(live ? 'Save Changes' : 'Post Job', { variant: 'primary', icon: live ? 'check' : 'rocket', data: { nav: 'publish' } })}
@@ -185,7 +185,7 @@
       const res = finalize(false);
       wizard = null;
       U.toast('Draft saved');
-      return WB.nav(`#/c/jobs?tab=Drafts&saved=${res.job.id}`);
+      return WB.nav(`#/contractor/jobs?tab=Drafts&saved=${res.job.id}`);
     }
     if (dir === 'publish') {
       const existing = wizard.jobId && S.job(wizard.jobId);
@@ -195,7 +195,7 @@
         const res = finalize(!live);
         wizard = null;
         U.toast(live ? 'Changes saved' : 'Job posted');
-        WB.nav(`#/c/jobs/${res.job.id}`);
+        WB.nav(`#/contractor/jobs/${res.job.id}`);
       });
     }
     return undefined;
@@ -205,8 +205,8 @@
     let job = null;
     if (id) {
       job = S.job(id);
-      if (!job || job.contractorId !== S.me().id) return WB.notFound('That job post was not found.', '#/c/jobs', 'Back to My Jobs');
-      if (job.status === 'Closed') return WB.notFound('Closed jobs can no longer be edited.', '#/c/jobs?tab=Closed', 'Back to My Jobs');
+      if (!job || job.contractorId !== S.me().id) return WB.notFound('That job post was not found.', '#/contractor/jobs', 'Back to My Jobs');
+      if (job.status === 'Closed') return WB.notFound('Closed jobs can no longer be edited.', '#/contractor/jobs?tab=Closed', 'Back to My Jobs');
     }
     if (!wizard || wizard.jobId !== (id || null)) {
       const data = emptyJob();
@@ -232,8 +232,8 @@
       }
     };
   }
-  WB.page('c/post-job', () => renderWizard(null));
-  WB.page('c/post-job/:id', ({ id }) => renderWizard(id));
+  WB.page('contractor/post-job', () => renderWizard(null));
+  WB.page('contractor/post-job/:id', ({ id }) => renderWizard(id));
 
   /* ================= My Jobs (job posts) ================= */
 
@@ -244,9 +244,9 @@
 
   function jobActions(job, withView) {
     const a = [];
-    if (withView) a.push(btn('View Job', { size: 'sm', href: `#/c/jobs/${job.id}` }));
-    if (job.status !== 'Draft') a.push(btn('View Applicants', { size: 'sm', variant: 'soft', icon: 'users', href: `#/c/jobs/${job.id}/applicants` }));
-    if (job.status !== 'Closed') a.push(btn('Edit Job', { size: 'sm', icon: 'pencil', href: `#/c/post-job/${job.id}` }));
+    if (withView) a.push(btn('View Job', { size: 'sm', href: `#/contractor/jobs/${job.id}` }));
+    if (job.status !== 'Draft') a.push(btn('View Applicants', { size: 'sm', variant: 'soft', icon: 'users', href: `#/contractor/jobs/${job.id}/applicants` }));
+    if (job.status !== 'Closed') a.push(btn('Edit Job', { size: 'sm', icon: 'pencil', href: `#/contractor/post-job/${job.id}` }));
     if (job.status === 'Draft') a.push(btn('Publish', { size: 'sm', variant: 'primary', icon: 'rocket', action: 'job-publish', id: job.id }), btn('Delete Draft', { size: 'sm', variant: 'dangerOutline', icon: 'trash-2', action: 'job-delete', id: job.id }));
     if (job.status === 'Active') a.push(btn('Pause Job', { size: 'sm', icon: 'pause', action: 'job-pause', id: job.id }));
     if (job.status === 'Paused') a.push(btn('Resume Job', { size: 'sm', variant: 'primary', icon: 'play', action: 'job-resume', id: job.id }));
@@ -264,7 +264,7 @@
       const errors = validate(i, data, true);
       if (Object.keys(errors).length) {
         U.toast(`Before publishing: ${Object.values(errors)[0]}`, 'error');
-        return WB.nav(`#/c/post-job/${job.id}`);
+        return WB.nav(`#/contractor/post-job/${job.id}`);
       }
     }
     return change(job.id, 'Active', 'Job published');
@@ -277,7 +277,7 @@
     const job = S.job(el.dataset.id);
     U.confirm({
       title: 'Delete this draft?', message: `“${job.title}” will be permanently removed.`, confirmLabel: 'Delete Draft', danger: true,
-      onConfirm: () => { const r = A.deleteDraft(job.id); if (location.hash.startsWith(`#/c/jobs/${job.id}`)) WB.nav('#/c/jobs?tab=Drafts'); else WB.refresh(); U.toast(r.ok ? 'Draft deleted.' : r.error, r.ok ? 'success' : 'error'); }
+      onConfirm: () => { const r = A.deleteDraft(job.id); if (location.hash.startsWith(`#/contractor/jobs/${job.id}`)) WB.nav('#/contractor/jobs?tab=Drafts'); else WB.refresh(); U.toast(r.ok ? 'Draft deleted.' : r.error, r.ok ? 'success' : 'error'); }
     });
   });
 
@@ -286,7 +286,7 @@
   function jobTile(j, highlight) {
     const n = jobCounts(j);
     const fresh = S.applicationsFor(j.id).filter((a) => a.status === 'Submitted').length;
-    const applicants = (variant) => btn('See Applicants', { variant, href: `#/c/jobs/${j.id}/applicants`, cls: 'flex-1' });
+    const applicants = (variant) => btn('See Applicants', { variant, href: `#/contractor/jobs/${j.id}/applicants`, cls: 'flex-1' });
     const main = {
       Draft: () => btn('Post It', { variant: 'soft', icon: 'rocket', action: 'job-publish', id: j.id, cls: 'flex-1' }),
       Active: () => applicants('soft'),
@@ -294,15 +294,15 @@
       Closed: () => applicants('secondary')
     }[j.status]();
     const more = U.menu(`job-${j.id}`, `More actions for ${j.title}`, [
-      { label: 'View Job', icon: 'eye', href: `#/c/jobs/${j.id}` },
-      j.status !== 'Closed' && { label: 'Edit', icon: 'pencil', href: `#/c/post-job/${j.id}` },
-      j.status === 'Paused' && { label: 'See Applicants', icon: 'users', href: `#/c/jobs/${j.id}/applicants` },
+      { label: 'View Job', icon: 'eye', href: `#/contractor/jobs/${j.id}` },
+      j.status !== 'Closed' && { label: 'Edit', icon: 'pencil', href: `#/contractor/post-job/${j.id}` },
+      j.status === 'Paused' && { label: 'See Applicants', icon: 'users', href: `#/contractor/jobs/${j.id}/applicants` },
       j.status === 'Active' && { label: 'Pause Job', icon: 'pause', action: 'job-pause', id: j.id },
       ['Active', 'Paused'].includes(j.status) && { label: 'Close Job', icon: 'lock', action: 'job-close', id: j.id, danger: true },
       j.status === 'Draft' && { label: 'Delete Draft', icon: 'trash-2', action: 'job-delete', id: j.id, danger: true }
     ]);
     return U.card({
-      href: `#/c/jobs/${j.id}`, lead: U.jobIcon(j.category), title: j.title,
+      href: `#/contractor/jobs/${j.id}`, lead: U.jobIcon(j.category), title: j.title,
       sub: WB.cityNote(j.location), corner: U.badge(j.status),
       price: j.rateMax ? U.payRange(j) : 'Pay not set',
       note: j.status === 'Draft' ? '' : fresh ? `<b class="text-brand-700">${fresh} new</b> · ${n.applicants} applied` : `${n.applicants} applied`,
@@ -311,23 +311,23 @@
     });
   }
 
-  WB.page('c/jobs', (params, query) => {
+  WB.page('contractor/jobs', (params, query) => {
     const mine = S.jobsOf(S.me().id).sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || b.postedAt.localeCompare(a.postedAt));
     const tile = (j) => jobTile(j, query.saved === j.id);
     const html = `
       ${U.pageHeader('My Jobs')}
-      ${WB.hub('posts', 'jobs', btn('Post a Job', { variant: 'primary', icon: 'plus', href: '#/c/post-job' }))}
-      ${U.cardList(mine.filter((j) => j.status !== 'Closed').map(tile), mine.filter((j) => j.status === 'Closed').map(tile), 'Closed jobs', U.emptyCard('briefcase', 'No jobs posted yet', '', btn('Post a Job', { variant: 'primary', href: '#/c/post-job' })))}`;
+      ${WB.hub('posts', 'jobs', btn('Post a Job', { variant: 'primary', icon: 'plus', href: '#/contractor/post-job' }))}
+      ${U.cardList(mine.filter((j) => j.status !== 'Closed').map(tile), mine.filter((j) => j.status === 'Closed').map(tile), 'Closed jobs', U.emptyCard('briefcase', 'No jobs posted yet', '', btn('Post a Job', { variant: 'primary', href: '#/contractor/post-job' })))}`;
     return { title: 'My Jobs', nav: 'jobs', html };
   });
 
-  WB.page('c/jobs/:id', ({ id }) => {
+  WB.page('contractor/jobs/:id', ({ id }) => {
     const job = S.job(id);
-    if (!job || job.contractorId !== S.me().id) return WB.notFound('That job post was not found.', '#/c/jobs', 'Back to My Jobs');
+    if (!job || job.contractorId !== S.me().id) return WB.notFound('That job post was not found.', '#/contractor/jobs', 'Back to My Jobs');
     const n = jobCounts(job);
     const apps = S.applicationsFor(job.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
     const html = `
-      ${U.back('#/c/jobs', 'Back to My Jobs')}
+      ${U.back('#/contractor/jobs', 'Back to My Jobs')}
       <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
         <div class="space-y-5 min-w-0">
           <div class="${c.card} p-5 sm:p-6">
@@ -339,7 +339,7 @@
         </div>
         <aside class="space-y-5">
           ${U.section('Hiring', `${U.dl([['Applied', String(n.applicants)], ['Hired', `${n.hired} of ${job.workersNeeded}`]])}<div class="mt-4">${U.meter(Math.min(100, Math.round((n.hired / (job.workersNeeded || 1)) * 100)), 'Positions filled')}</div>`)}
-          ${job.status === 'Draft' ? '' : U.section('Latest applicants', apps.length ? `<ul class="divide-y divide-slate-100">${apps.map((a) => { const w = S.worker(a.workerId); return `<li class="py-3 flex items-center gap-3">${U.avatar(w, 'sm')}<div class="flex-1 min-w-0"><a href="#/c/workers/${w.id}?app=${a.id}" class="block text-sm font-semibold truncate hover:text-brand-700">${esc(w.name)}</a><div class="text-xs text-slate-500">${U.rate(a.proposedRate, a.rateType)}</div></div>${U.badge(a.status === 'Submitted' ? 'New' : a.status)}</li>`; }).join('')}</ul>` : U.empty('users', 'No applicants yet', '', btn('Find Workers', { size: 'sm', variant: 'soft', href: '#/c/workers' })), { bodyCls: 'px-4 sm:px-5 pb-2' })}
+          ${job.status === 'Draft' ? '' : U.section('Latest applicants', apps.length ? `<ul class="divide-y divide-slate-100">${apps.map((a) => { const w = S.worker(a.workerId); return `<li class="py-3 flex items-center gap-3">${U.avatar(w, 'sm')}<div class="flex-1 min-w-0"><a href="#/contractor/workers/${w.id}?app=${a.id}" class="block text-sm font-semibold truncate hover:text-brand-700">${esc(w.name)}</a><div class="text-xs text-slate-500">${U.rate(a.proposedRate, a.rateType)}</div></div>${U.badge(a.status === 'Submitted' ? 'New' : a.status)}</li>`; }).join('')}</ul>` : U.empty('users', 'No applicants yet', '', btn('Find Workers', { size: 'sm', variant: 'soft', href: '#/contractor/workers' })), { bodyCls: 'px-4 sm:px-5 pb-2' })}
         </aside>
       </div>`;
     return { title: 'My Jobs', nav: 'jobs', html };
@@ -354,21 +354,21 @@
     const k = S.contractFor(workerId, jobId);
     if (!k) return btn('Send Offer', Object.assign({ variant: 'primary', icon: 'file-signature', action: 'offer', id: workerId, data: { job: jobId } }, o));
     if (k.status === 'Draft') return btn('Continue Draft', Object.assign({ variant: 'primary', icon: 'file-pen', action: 'offer-edit', id: k.id }, o));
-    return btn(['Offer Sent', 'Changes Requested'].includes(k.status) ? 'View Offer' : 'View Work', Object.assign({ variant: 'soft', icon: 'file-text', href: `#/c/contracts/${k.id}` }, o));
+    return btn(['Offer Sent', 'Changes Requested'].includes(k.status) ? 'View Offer' : 'View Work', Object.assign({ variant: 'soft', icon: 'file-text', href: `#/contractor/contracts/${k.id}` }, o));
   };
 
   function applicantCard(a, showJob) {
     const w = S.worker(a.workerId); const j = S.job(a.jobId);
     const done = ['Accepted', 'Declined'].includes(a.status);
     const canShortlist = ['Submitted', 'Under Review'].includes(a.status);
-    const profile = `#/c/workers/${w.id}?app=${a.id}`;
+    const profile = `#/contractor/workers/${w.id}?app=${a.id}`;
     const main = a.status === 'Declined'
       ? btn('View Profile', { href: profile, cls: 'flex-1' })
       : `${canShortlist ? btn('Shortlist', { variant: 'secondary', icon: 'star', action: 'shortlist', id: a.id, cls: 'flex-1' }) : ''}${WB.offerButton(w.id, j.id, { variant: 'soft', icon: '', cls: 'flex-1' })}`;
     const more = U.menu(`app-${a.id}`, `More actions for ${w.name}`, [
       { label: 'View Profile', icon: 'user', href: profile },
       { label: 'Message', icon: 'message-circle', action: 'app-discuss', id: a.id },
-      showJob && { label: 'View Job', icon: 'briefcase', href: `#/c/jobs/${j.id}` },
+      showJob && { label: 'View Job', icon: 'briefcase', href: `#/contractor/jobs/${j.id}` },
       !done && { label: 'Decline', icon: 'x', action: 'decline-app', id: a.id, danger: true }
     ]);
     return U.card({
@@ -389,17 +389,17 @@
     return U.cardList(sorted.filter((a) => a.status !== 'Declined').map(tile), sorted.filter((a) => a.status === 'Declined').map(tile), 'Declined', U.emptyCard('users', 'No applicants yet', '', emptyAction));
   }
 
-  WB.page('c/jobs/:id/applicants', ({ id }) => {
+  WB.page('contractor/jobs/:id/applicants', ({ id }) => {
     const job = S.job(id);
-    if (!job || job.contractorId !== S.me().id) return WB.notFound('That job post was not found.', '#/c/jobs', 'Back to My Jobs');
+    if (!job || job.contractorId !== S.me().id) return WB.notFound('That job post was not found.', '#/contractor/jobs', 'Back to My Jobs');
     const html = `
-      ${U.back('#/c/jobs', 'Back to My Jobs')}
-      ${U.pageHeader(job.title, U.payRange(job), btn('Find Workers', { variant: 'soft', icon: 'user-plus', href: '#/c/workers' }), { show: true })}
-      ${applicantsView(S.applicationsFor(job.id), false, btn('Find Workers', { variant: 'primary', href: '#/c/workers' }))}`;
+      ${U.back('#/contractor/jobs', 'Back to My Jobs')}
+      ${U.pageHeader(job.title, U.payRange(job), btn('Find Workers', { variant: 'soft', icon: 'user-plus', href: '#/contractor/workers' }), { show: true })}
+      ${applicantsView(S.applicationsFor(job.id), false, btn('Find Workers', { variant: 'primary', href: '#/contractor/workers' }))}`;
     return { title: 'Applicants', nav: 'jobs', html };
   });
 
-  WB.page('c/applicants', (params, query) => {
+  WB.page('contractor/applicants', (params, query) => {
     const me = S.me();
     const jobs = S.jobsOf(me.id).filter((j) => j.status !== 'Draft');
     const jobId = jobs.some((j) => j.id === query.job) ? query.job : '';
@@ -407,13 +407,13 @@
     const picker = `<div class="mb-4 sm:w-80">${U.select('jobFilter', jobs.map((j) => [j.id, `${j.title} (${S.applicationsFor(j.id).length})`]), jobId, { placeholder: 'All jobs', label: 'Choose a job' })}</div>`;
     const html = `
       ${U.pageHeader('My Jobs')}
-      ${WB.hub('posts', 'applicants', btn('Post a Job', { variant: 'primary', icon: 'plus', href: '#/c/post-job' }))}
+      ${WB.hub('posts', 'applicants', btn('Post a Job', { variant: 'primary', icon: 'plus', href: '#/contractor/post-job' }))}
       ${picker}
-      ${applicantsView(apps, !jobId, btn('Find Workers', { variant: 'primary', href: '#/c/workers' }))}`;
+      ${applicantsView(apps, !jobId, btn('Find Workers', { variant: 'primary', href: '#/contractor/workers' }))}`;
     return {
       title: 'My Jobs', nav: 'jobs', html,
       mount(root) {
-        root.querySelector('#f-jobFilter').addEventListener('change', (e) => WB.nav(`#/c/applicants${e.target.value ? `?job=${e.target.value}` : ''}`));
+        root.querySelector('#f-jobFilter').addEventListener('change', (e) => WB.nav(`#/contractor/applicants${e.target.value ? `?job=${e.target.value}` : ''}`));
       }
     };
   });
@@ -421,7 +421,7 @@
   WB.action('view-applicant', (el) => {
     const a = S.application(el.dataset.id);
     A.markReviewed(a.id);
-    WB.nav(`#/c/workers/${a.workerId}?app=${a.id}`);
+    WB.nav(`#/contractor/workers/${a.workerId}?app=${a.id}`);
   });
   WB.action('shortlist', (el) => {
     const r = A.shortlist(el.dataset.id);

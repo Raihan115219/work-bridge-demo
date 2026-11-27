@@ -30,7 +30,7 @@
     const f = S.contractor(job.contractorId);
     const fresh = isNew(job) ? '<span class="font-medium text-brand-700">New</span><span class="mx-1">·</span>' : '';
     return U.card({
-      href: o.preview ? '' : `#/w/jobs/${job.id}`,
+      href: o.preview ? '' : `#/worker/jobs/${job.id}`,
       lead: U.avatar(f, 'md'),
       title: job.title,
       sub: `${esc(f.company)}${f.verification === 'Verified' ? ` ${U.verified(true, true)}` : ''}`,
@@ -99,8 +99,8 @@
   function chips() {
     const out = [];
     ['jobType', 'payType', 'experience'].forEach((k) => { if (filters[k]) out.push([k, filters[k]]); });
-    if (filters.min !== '') out.push(['min', `Min $${filters.min}`]);
-    if (filters.max !== '') out.push(['max', `Max $${filters.max}`]);
+    if (filters.min !== '') out.push(['min', `Min ₹${filters.min}`]);
+    if (filters.max !== '') out.push(['max', `Max ₹${filters.max}`]);
     if (filters.start) out.push(['start', START_LABEL[filters.start]]);
     if (filters.saved) out.push(['saved', 'Saved only']);
     return out;
@@ -137,7 +137,7 @@
     return `<div class="mt-4 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto wb-noscrollbar pb-1" role="group" aria-label="Choose a trade">${b('', 'All jobs', 'layout-grid')}${trades.map((t) => b(t, t.replace('Warehouse / Logistics', 'Warehouse'), U.categoryIcon(t))).join('')}</div>`;
   }
 
-  WB.page('w/jobs', () => {
+  WB.page('worker/jobs', () => {
     const f = filters;
     const extra = ['jobType', 'payType', 'min', 'max', 'experience', 'start'].filter((k) => f[k] !== '').length + (f.saved ? 1 : 0);
     const html = `
@@ -153,7 +153,7 @@
       <form id="job-filter-panel" class="${panelOpen ? '' : 'hidden'} mt-3 ${c.card} p-4" aria-label="More filters">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           ${U.field('payType', 'Paid by', U.select('payType', K.PAYMENT_TYPES, f.payType, { placeholder: 'Any' }))}
-          <fieldset><legend class="${c.label}">Pay ($)</legend><div class="flex items-center gap-2">${U.input('min', f.min, { type: 'number', min: 0, placeholder: 'Min', cls: 'min-w-0' })}<span class="text-slate-400">–</span>${U.input('max', f.max, { type: 'number', min: 0, placeholder: 'Max', cls: 'min-w-0' })}</div></fieldset>
+          <fieldset><legend class="${c.label}">Pay (₹)</legend><div class="flex items-center gap-2">${U.input('min', f.min, { type: 'number', min: 0, placeholder: 'Min', cls: 'min-w-0' })}<span class="text-slate-400">–</span>${U.input('max', f.max, { type: 'number', min: 0, placeholder: 'Max', cls: 'min-w-0' })}</div></fieldset>
           ${U.field('start', 'Starts', U.select('start', Object.entries(START_LABEL), f.start, { placeholder: 'Any time' }))}
           ${U.field('jobType', 'Job type', U.select('jobType', K.JOB_TYPES, f.jobType, { placeholder: 'Any' }))}
           ${U.field('experience', 'Experience', U.select('experience', K.EXPERIENCE, f.experience, { placeholder: 'Any' }))}
@@ -205,29 +205,29 @@
   function jobHeading(job, extra) {
     const f = S.contractor(job.contractorId);
     return `<div class="${c.card} p-5 sm:p-6">
-      <div class="flex items-start gap-4">${U.avatar(f, 'lg')}<div class="min-w-0"><h1 class="text-xl font-semibold tracking-tight">${esc(job.title)}</h1><p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500"><a href="#/w/contractors/${f.id}" class="font-medium text-slate-700 hover:text-brand-700">${esc(f.company)}</a>${f.verification === 'Verified' ? U.verified(true, true) : ''}${U.stars(f.rating)}<span>· ${U.ago(job.postedAt)}</span></p></div></div>
+      <div class="flex items-start gap-4">${U.avatar(f, 'lg')}<div class="min-w-0"><h1 class="text-xl font-semibold tracking-tight">${esc(job.title)}</h1><p class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500"><a href="#/worker/contractors/${f.id}" class="font-medium text-slate-700 hover:text-brand-700">${esc(f.company)}</a>${f.verification === 'Verified' ? U.verified(true, true) : ''}${U.stars(f.rating)}<span>· ${U.ago(job.postedAt)}</span></p></div></div>
       ${facts(job, S.me())}
       ${extra || ''}
     </div>`;
   }
 
-  WB.page('w/jobs/:id', ({ id }) => {
+  WB.page('worker/jobs/:id', ({ id }) => {
     const job = S.job(id);
     const me = S.me();
     const app = job && S.applicationOf(me.id, job.id);
     // Paused and closed jobs stay visible to applicants and via old links; drafts never do.
-    if (!job || job.status === 'Draft') return WB.notFound('This job is not available.', '#/w/jobs', 'Back to Jobs');
+    if (!job || job.status === 'Draft') return WB.notFound('This job is not available.', '#/worker/jobs', 'Back to Jobs');
     const f = S.contractor(job.contractorId);
     const invite = state.invitations.find((i) => i.workerId === me.id && i.jobId === job.id && i.status === 'Pending');
     const deadlinePassed = job.deadline && U.toDate(job.deadline) < U.toDate(U.todayStr());
     const html = `
-      ${U.back('#/w/jobs', 'Back to Jobs')}
+      ${U.back('#/worker/jobs', 'Back to Jobs')}
       <div class="max-w-4xl space-y-5">
         ${jobHeading(job, `
           ${job.status !== 'Active' ? `<div class="mt-4">${U.notice(`This job is ${job.status.toLowerCase()}.`, 'amber', 'pause-circle')}</div>` : ''}
           ${invite ? `<div class="mt-4">${U.notice(`${f.company} invited you to apply.`, 'indigo', 'mail')}</div>` : ''}
           ${deadlinePassed && !app ? `<div class="mt-4">${U.notice('The apply-by date has passed.', 'amber', 'clock')}</div>` : ''}
-          ${app ? `<div class="mt-4 flex flex-wrap items-center gap-2 text-sm"><span>You applied:</span>${U.badge(app.status)}<a class="${c.link}" href="#/w/applications/${app.id}">See application</a></div>` : ''}
+          ${app ? `<div class="mt-4 flex flex-wrap items-center gap-2 text-sm"><span>You applied:</span>${U.badge(app.status)}<a class="${c.link}" href="#/worker/applications/${app.id}">See application</a></div>` : ''}
           <div class="mt-5 grid grid-cols-2 sm:flex gap-2">
             ${applyButton(job, { text: 'Apply Now', size: 'lg', cls: 'col-span-2 sm:min-w-[180px]' })}
             ${saveButton(job, true)}
@@ -266,7 +266,7 @@
       body: `<form id="apply-form" novalidate class="space-y-4">
         <div class="rounded-xl bg-slate-50 px-4 py-3 flex items-center justify-between gap-3"><span class="text-sm text-slate-500">They pay</span><span class="font-semibold">${U.payRange(job)}</span></div>
         <div class="grid grid-cols-2 gap-3">
-          ${U.field('proposedRate', `Your price ($ ${unitLabel})`, U.input('proposedRate', rate, { type: 'number', min: 1, step: 'any' }), { required: true })}
+          ${U.field('proposedRate', `Your price (₹ ${unitLabel})`, U.input('proposedRate', rate, { type: 'number', min: 1, step: 'any' }), { required: true })}
           ${U.field('availability', 'I can start', U.input('availability', start, { type: 'date', min: U.todayStr() }), { required: true })}
         </div>
         ${U.field('coverMessage', 'Message', U.textarea('coverMessage', hello, { rows: 3, maxlength: 800 }), { hint: 'Your profile is sent with your application.' })}
@@ -300,20 +300,20 @@
   /* ================= Applied (part of My Jobs) ================= */
   function appActions(a) {
     const k = S.contractFor(a.workerId, a.jobId);
-    return `${btn('View Job', { size: 'sm', href: `#/w/jobs/${a.jobId}` })}
+    return `${btn('View Job', { size: 'sm', href: `#/worker/jobs/${a.jobId}` })}
       ${btn('Message', { size: 'sm', icon: 'message-circle', action: 'app-discuss', id: a.id })}
-      ${k && k.status !== 'Draft' ? btn(k.status === 'Offer Sent' ? 'View Offer' : 'View Work', { size: 'sm', variant: 'primary', href: `#/w/contracts/${k.id}` }) : ''}`;
+      ${k && k.status !== 'Draft' ? btn(k.status === 'Offer Sent' ? 'View Offer' : 'View Work', { size: 'sm', variant: 'primary', href: `#/worker/contracts/${k.id}` }) : ''}`;
   }
 
   WB.action('app-discuss', (el) => {
     const a = S.application(el.dataset.id);
     const conv = S.findConversation(a.workerId, a.contractorId, a.jobId) || A.openConversation({ workerId: a.workerId, contractorId: a.contractorId, jobId: a.jobId, applicationId: a.id });
-    WB.nav(`#/${state.session.role === 'worker' ? 'w' : 'c'}/messages/${conv.id}`);
+    WB.nav(`#/${state.session.role === 'worker' ? 'worker' : 'contractor'}/messages/${conv.id}`);
   });
 
   function applicationTile(a) {
     const job = S.job(a.jobId); const f = S.contractor(a.contractorId);
-    const href = `#/w/applications/${a.id}`;
+    const href = `#/worker/applications/${a.id}`;
     const k = S.contractFor(a.workerId, a.jobId);
     const offer = k && k.status !== 'Draft';
     return U.card({
@@ -321,28 +321,28 @@
       corner: U.badge(a.status),
       price: U.rate(a.proposedRate, a.rateType), note: '<span>Your price</span>',
       actions: offer
-        ? btn(k.status === 'Offer Sent' ? 'View Offer' : 'View Work', { variant: 'soft', href: `#/w/contracts/${k.id}`, cls: 'flex-1' })
+        ? btn(k.status === 'Offer Sent' ? 'View Offer' : 'View Work', { variant: 'soft', href: `#/worker/contracts/${k.id}`, cls: 'flex-1' })
         : btn('Message', { variant: 'soft', icon: 'message-circle', action: 'app-discuss', id: a.id, cls: 'flex-1' })
     });
   }
 
-  WB.page('w/applications', () => {
+  WB.page('worker/applications', () => {
     const me = S.me();
     const all = state.applications.filter((a) => a.workerId === me.id).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
     const live = all.filter((a) => a.status !== 'Declined');
     const html = `
       ${U.pageHeader('My Jobs')}
       ${WB.hub('worker', 'applied')}
-      ${U.cardList(live.map(applicationTile), all.filter((a) => a.status === 'Declined').map(applicationTile), 'Not selected', U.emptyCard('file-search', 'No applications yet', '', btn('Find Jobs', { variant: 'primary', href: '#/w/jobs' })))}`;
+      ${U.cardList(live.map(applicationTile), all.filter((a) => a.status === 'Declined').map(applicationTile), 'Not selected', U.emptyCard('file-search', 'No applications yet', '', btn('Find Jobs', { variant: 'primary', href: '#/worker/jobs' })))}`;
     return { title: 'My Jobs', nav: 'contracts', html };
   });
 
-  WB.page('w/applications/:id', ({ id }) => {
+  WB.page('worker/applications/:id', ({ id }) => {
     const a = S.application(id);
-    if (!a || a.workerId !== S.me().id) return WB.notFound('This application could not be found.', '#/w/applications', 'Back to My Jobs');
+    if (!a || a.workerId !== S.me().id) return WB.notFound('This application could not be found.', '#/worker/applications', 'Back to My Jobs');
     const j = S.job(a.jobId); const f = S.contractor(a.contractorId);
     const html = `
-      ${U.back('#/w/applications', 'Back to My Jobs')}
+      ${U.back('#/worker/applications', 'Back to My Jobs')}
       <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
         <div class="space-y-5 min-w-0">
           <div class="${c.card} p-5 sm:p-6">
@@ -365,14 +365,14 @@
     const f = S.contractor(el.dataset.id);
     const jobId = el.dataset.job;
     const existing = S.conversationsFor('worker', me.id).filter((v) => v.contractorId === f.id && (!jobId || v.jobId === jobId));
-    if (existing.length === 1 || (jobId && existing.length)) return WB.nav(`#/w/messages/${existing[0].id}`);
+    if (existing.length === 1 || (jobId && existing.length)) return WB.nav(`#/worker/messages/${existing[0].id}`);
     if (existing.length > 1) {
-      return U.modal({ title: `Choose a conversation`, subtitle: f.company, body: `<div class="space-y-2">${existing.map((v) => `<a href="#/w/messages/${v.id}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:border-brand-400"><span class="text-sm font-medium">${esc(S.job(v.jobId).title)}</span>${U.badge(S.conversationStatus(v).label)}</a>`).join('')}</div>` });
+      return U.modal({ title: `Choose a conversation`, subtitle: f.company, body: `<div class="space-y-2">${existing.map((v) => `<a href="#/worker/messages/${v.id}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:border-brand-400"><span class="text-sm font-medium">${esc(S.job(v.jobId).title)}</span>${U.badge(S.conversationStatus(v).label)}</a>`).join('')}</div>` });
     }
     const open = jobId ? [S.job(jobId)].filter((j) => j.status === 'Active') : S.activeJobsOf(f.id);
     return U.modal({
       title: 'Apply to start chatting', subtitle: f.company,
-      body: `<div class="space-y-2">${open.length ? open.map((j) => `<div class="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl border border-slate-200 p-3"><div class="flex-1 min-w-0"><a href="#/w/jobs/${j.id}" class="text-sm font-semibold hover:text-brand-700">${esc(j.title)}</a><div class="text-xs text-slate-500">${U.payRange(j)} · ${esc(j.location)}</div></div>${S.applicationOf(me.id, j.id) ? btn('View application', { size: 'sm', href: `#/w/applications/${S.applicationOf(me.id, j.id).id}` }) : btn('Apply', { size: 'sm', variant: 'primary', data: { applyjob: j.id } })}</div>`).join('') : U.notice('No open jobs right now.', 'gray')}</div>`,
+      body: `<div class="space-y-2">${open.length ? open.map((j) => `<div class="flex flex-col sm:flex-row sm:items-center gap-2 rounded-xl border border-slate-200 p-3"><div class="flex-1 min-w-0"><a href="#/worker/jobs/${j.id}" class="text-sm font-semibold hover:text-brand-700">${esc(j.title)}</a><div class="text-xs text-slate-500">${U.payRange(j)} · ${esc(j.location)}</div></div>${S.applicationOf(me.id, j.id) ? btn('View application', { size: 'sm', href: `#/worker/applications/${S.applicationOf(me.id, j.id).id}` }) : btn('Apply', { size: 'sm', variant: 'primary', data: { applyjob: j.id } })}</div>`).join('') : U.notice('No open jobs right now.', 'gray')}</div>`,
       onMount: (m) => m.body.addEventListener('click', (e) => { const b = e.target.closest('[data-applyjob]'); if (b) { m.close(); openApply(b.dataset.applyjob); } })
     });
   });

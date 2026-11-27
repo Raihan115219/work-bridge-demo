@@ -12,9 +12,9 @@
   const esc = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
   /* ---------- formatting ---------- */
-  const money = (n) => `$${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+  const money = (n) => `₹${Math.round(Number(n || 0)).toLocaleString('en-IN')}`;
   /* Pay units are written in Hindi directly, so every card reads the same
-     ("$34/घंटा") instead of whatever wording Google Translate picks each time. */
+     ("₹2,820/घंटा") instead of whatever wording Google Translate picks each time. */
   const UNITS = { en: { Hourly: '/hr', Daily: '/day', 'Fixed price': ' fixed' }, hi: { Hourly: '/घंटा', Daily: '/दिन', 'Fixed price': ' कुल' } };
   const unitOf = (type) => (UNITS[WB.i18n && WB.i18n.current() === 'hi' ? 'hi' : 'en'][type] || '');
   const rate = (value, type) => `${money(value)}${unitOf(type)}`;
@@ -245,7 +245,7 @@
         ${o.corner ? `<div class="shrink-0">${o.corner}</div>` : ''}
       </div>
       <div class="mt-auto flex items-center justify-between gap-3 min-w-0">
-        ${o.price ? `<span class="text-base font-semibold text-ink whitespace-nowrap ${String(o.price).startsWith('$') ? 'notranslate" translate="no' : ''}">${o.price}</span>` : '<span></span>'}
+        ${o.price ? `<span class="text-base font-semibold text-ink whitespace-nowrap ${String(o.price).startsWith('₹') ? 'notranslate" translate="no' : ''}">${o.price}</span>` : '<span></span>'}
         ${o.note ? `<span class="text-[13px] text-slate-500 truncate">${o.note}</span>` : ''}
       </div>
       ${o.extra || ''}

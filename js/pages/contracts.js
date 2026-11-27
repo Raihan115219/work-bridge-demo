@@ -60,7 +60,7 @@
     let existing = contractId ? S.contract(contractId) : null;
     if (!existing && jobId) {
       const k = S.contractFor(workerId, jobId);
-      if (k) { if (k.status === 'Draft') existing = k; else return WB.nav(`#/c/contracts/${k.id}`); }
+      if (k) { if (k.status === 'Draft') existing = k; else return WB.nav(`#/contractor/contracts/${k.id}`); }
     }
     if (existing) { workerId = existing.workerId; jobId = existing.jobId; }
     const w = S.worker(workerId);
@@ -77,7 +77,7 @@
       if (j && j.status !== 'Draft') eligible.unshift(j);
     }
     if (!eligible.length) {
-      return U.modal({ title: 'Send Offer', body: U.notice(S.activeJobsOf(me.id).length ? `${w.name} is already covered on all your active jobs.` : 'Publish a job first.', 'amber', 'briefcase'), footer: `${btn('Close', { data: { close: '1' } })}${btn('Post a New Job', { variant: 'primary', href: '#/c/post-job' })}` });
+      return U.modal({ title: 'Send Offer', body: U.notice(S.activeJobsOf(me.id).length ? `${w.name} is already covered on all your active jobs.` : 'Publish a job first.', 'amber', 'briefcase'), footer: `${btn('Close', { data: { close: '1' } })}${btn('Post a New Job', { variant: 'primary', href: '#/contractor/post-job' })}` });
     }
     const lockJob = !!(existing || jobId);
     let data = existing
@@ -104,7 +104,7 @@
       <div class="grid sm:grid-cols-[1fr_160px_130px] gap-2">
         <input class="${c.input}" data-k="title" value="${esc(x.title)}" placeholder="Title" aria-label="Step ${i + 1} title" maxlength="80">
         <input class="${c.input}" data-k="dueDate" type="date" value="${esc(x.dueDate)}" aria-label="Step ${i + 1} due date">
-        <input class="${c.input}" data-k="amount" type="number" min="0" step="any" value="${esc(x.amount || '')}" placeholder="Amount $" aria-label="Step ${i + 1} amount in US dollars">
+        <input class="${c.input}" data-k="amount" type="number" min="0" step="any" value="${esc(x.amount || '')}" placeholder="Amount ₹" aria-label="Step ${i + 1} amount in US dollars">
         <input class="${c.input} sm:col-span-3" data-k="description" value="${esc(x.description)}" placeholder="What is done in this step?" aria-label="Step ${i + 1} description" maxlength="200">
       </div></div>`;
 
@@ -155,7 +155,7 @@
           <div class="grid sm:grid-cols-2 gap-4">
             ${lockJob ? `<div class="sm:col-span-2 rounded-xl bg-slate-50 px-4 py-3"><div class="text-xs font-medium text-slate-500">Job</div><div class="font-semibold">${esc(S.job(data.jobId).title)}</div></div>` : U.field('jobSelect', 'Job', U.select('jobSelect', eligible.map((j) => [j.id, j.title]), data.jobId), { required: true, cls: 'sm:col-span-2' })}
             ${U.field('paymentType', 'Paid by', U.select('paymentType', K.PAYMENT_TYPES, data.paymentType), { required: true })}
-            ${U.field('rate', fixed ? 'Total pay ($)' : `Pay ($ ${per})`, U.input('rate', data.rate, { type: 'number', min: 1, step: 'any' }), { required: true, hint: data.suggested ? `${w.name.split(' ')[0]} asked for ${U.money(data.suggested)}` : '' })}
+            ${U.field('rate', fixed ? 'Total pay (₹)' : `Pay (₹ ${per})`, U.input('rate', data.rate, { type: 'number', min: 1, step: 'any' }), { required: true, hint: data.suggested ? `${w.name.split(' ')[0]} asked for ${U.money(data.suggested)}` : '' })}
             ${U.field('startDate', 'Start', U.input('startDate', data.startDate, { type: 'date' }), { required: true })}
             ${U.field('endDate', 'Finish by', U.input('endDate', data.endDate, { type: 'date' }), { required: true })}
           </div>
@@ -272,7 +272,7 @@
         const r = A.saveOffer(p, true);
         m.close();
         if (!r.ok) return U.toast(r.error, 'error');
-        WB.nav(`#/c/contracts/${r.contract.id}`);
+        WB.nav(`#/contractor/contracts/${r.contract.id}`);
         return U.toast('Offer sent');
       }));
     }
@@ -304,7 +304,7 @@
 
   /* ================= Offers & work list ================= */
   const DONE = ['Completed', 'Cancelled'];
-  const path = () => (state.session.role === 'worker' ? 'w' : 'c');
+  const path = () => (state.session.role === 'worker' ? 'worker' : 'contractor');
 
   /* Card: the job, who with, status, pay, the next step, one button. */
   function contractTile(k, role) {
@@ -343,15 +343,15 @@
     const w = role === 'worker';
     const empty = finished
       ? U.emptyCard('badge-check', 'No finished jobs yet')
-      : U.emptyCard('hard-hat', w ? 'No offers or work yet' : 'No one hired yet', '', btn(w ? 'Find Jobs' : 'Find Workers', { variant: 'primary', href: w ? '#/w/jobs' : '#/c/workers' }));
+      : U.emptyCard('hard-hat', w ? 'No offers or work yet' : 'No one hired yet', '', btn(w ? 'Find Jobs' : 'Find Workers', { variant: 'primary', href: w ? '#/worker/jobs' : '#/contractor/workers' }));
     const html = `
       ${U.pageHeader(listName())}
       ${WB.hub(w ? 'worker' : 'hired', finished ? 'done' : 'working')}
       ${list.length ? U.grid(list.map((k) => contractTile(k, role))) : empty}`;
     return { title: listName(), nav: 'contracts', html };
   }
-  WB.page('w/contracts', (p, q) => listPage('worker', q));
-  WB.page('c/contracts', (p, q) => listPage('contractor', q));
+  WB.page('worker/contracts', (p, q) => listPage('worker', q));
+  WB.page('contractor/contracts', (p, q) => listPage('contractor', q));
 
   /* ================= Contract detail ================= */
   function milestoneCard(k, m, i, role) {
@@ -458,8 +458,8 @@
       </div>`;
     return { title: listName(), nav: 'contracts', html };
   }
-  WB.page('w/contracts/:id', ({ id }) => detail('worker', id));
-  WB.page('c/contracts/:id', ({ id }) => detail('contractor', id));
+  WB.page('worker/contracts/:id', ({ id }) => detail('worker', id));
+  WB.page('contractor/contracts/:id', ({ id }) => detail('contractor', id));
 
   /* ================= Contract actions ================= */
   const finish = (r, message, type) => { WB.refresh(); U.toast(r.ok ? message : r.error, r.ok ? type || 'success' : 'error'); };
@@ -492,7 +492,7 @@
     const k = S.contract(el.dataset.id);
     formModal({
       title: 'Ask for changes', subtitle: k.title, label: 'Send',
-      body: `${U.field('note', 'What should change?', U.textarea('note', '', { rows: 3, maxlength: 600, placeholder: 'e.g. Start one week later' }), { required: true })}${U.field('rate', 'Pay you want ($)', U.input('rate', '', { type: 'number', min: 1, step: 'any', placeholder: String(k.rate) }), { optional: true })}`,
+      body: `${U.field('note', 'What should change?', U.textarea('note', '', { rows: 3, maxlength: 600, placeholder: 'e.g. Start one week later' }), { required: true })}${U.field('rate', 'Pay you want (₹)', U.input('rate', '', { type: 'number', min: 1, step: 'any', placeholder: String(k.rate) }), { optional: true })}`,
       submit(v, form) {
         const e = {};
         if (v.note.length < 3) e.note = 'Write what should change.';

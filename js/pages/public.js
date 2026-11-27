@@ -24,7 +24,7 @@
     const role = el.dataset.role;
     U.modal.closeAll();
     A.setRole(role);
-    WB.nav(role === 'worker' ? '#/w/dashboard' : '#/c/dashboard');
+    WB.nav(role === 'worker' ? '#/worker/dashboard' : '#/contractor/dashboard');
   });
   WB.action('scroll-to', (el) => {
     const t = document.getElementById(el.dataset.target);
@@ -51,7 +51,7 @@
     const nav = w ? ['layout-dashboard', 'search', 'file-text', 'message-circle', 'file-check-2'] : ['layout-dashboard', 'user-search', 'briefcase', 'message-circle', 'file-check-2'];
     const rows = w
       ? ['j1', 'j15', 'j12'].map((id) => S.job(id)).filter(Boolean).map((j) => `<div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">${U.jobIcon(j.category)}<div class="min-w-0 flex-1"><div class="text-sm font-bold truncate">${esc(j.title)}</div><div class="text-xs text-slate-500 truncate">${esc(S.contractor(j.contractorId).company)}</div></div><div class="hidden sm:block text-sm font-bold whitespace-nowrap">${U.payRange(j)}</div><span class="rounded-lg bg-brand-600 text-white text-xs font-semibold px-3 py-1.5">Apply</span></div>`)
-      : [['w3', '$40/hr', 'Under Review'], ['w10', '$32/hr', 'New'], ['w2', '$3,900', 'Discussion']].map(([id, rate, status]) => { const p = S.worker(id); return `<div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">${U.avatar(p, 'md')}<div class="min-w-0 flex-1"><div class="text-sm font-bold truncate">${esc(p.name)}</div><div class="text-xs text-slate-500 truncate">${esc(p.title)}</div></div><div class="hidden sm:block text-sm font-bold">${rate}</div><span class="hidden md:inline-flex">${U.badge(status)}</span><span class="rounded-lg bg-brand-600 text-white text-xs font-semibold px-3 py-1.5">Offer</span></div>`; });
+      : [['w3', '₹3,320/hr', 'Under Review'], ['w10', '₹2,660/hr', 'New'], ['w2', '₹3,23,700', 'Discussion']].map(([id, rate, status]) => { const p = S.worker(id); return `<div class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white p-3">${U.avatar(p, 'md')}<div class="min-w-0 flex-1"><div class="text-sm font-bold truncate">${esc(p.name)}</div><div class="text-xs text-slate-500 truncate">${esc(p.title)}</div></div><div class="hidden sm:block text-sm font-bold">${rate}</div><span class="hidden md:inline-flex">${U.badge(status)}</span><span class="rounded-lg bg-brand-600 text-white text-xs font-semibold px-3 py-1.5">Offer</span></div>`; });
     return `<div class="wb-window overflow-hidden rounded-2xl bg-white shadow-2xl shadow-black/30 text-ink">
       <div class="flex items-center gap-1.5 h-10 px-4 border-b border-slate-100">${'<span class="w-2.5 h-2.5 rounded-full bg-slate-200"></span>'.repeat(3)}<span class="mx-auto rounded-md bg-slate-100 px-10 py-1 text-[11px] text-slate-500">workbridge / ${w ? 'worker' : 'contractor'}</span><span class="w-11"></span></div>
       <div class="flex">
@@ -73,8 +73,8 @@
     const w = role === 'worker';
     return `<div class="wb-view relative max-w-4xl mx-auto">
       <div aria-hidden="true">${appWindow(role)}
-        ${w ? chip('-left-8 xl:-left-24 -top-5', 'file-signature', 'Offer received', 'BuildRight · $30/hr') + chip('-right-8 xl:-right-24 -bottom-6', 'badge-check', 'Contract completed', 'Lighting replacement')
-    : chip('-left-8 xl:-left-24 -top-5', 'user-plus', 'New applicant', 'Hannah Kim · $32/hr') + chip('-right-8 xl:-right-24 -bottom-6', 'upload', 'Work submitted', 'Week one cleanup')}
+        ${w ? chip('-left-8 xl:-left-24 -top-5', 'file-signature', 'Offer received', 'BuildRight · ₹2,490/hr') + chip('-right-8 xl:-right-24 -bottom-6', 'badge-check', 'Contract completed', 'Lighting replacement')
+    : chip('-left-8 xl:-left-24 -top-5', 'user-plus', 'New applicant', 'Hannah Kim · ₹2,660/hr') + chip('-right-8 xl:-right-24 -bottom-6', 'upload', 'Work submitted', 'Week one cleanup')}
       </div>
     </div>`;
   }
@@ -103,10 +103,10 @@
     }
     if (i === 2) {
       return card(`<div class="flex items-start justify-between gap-3"><div><div class="text-xs text-slate-500">Offer</div><div class="font-bold">Retail Retrofit</div></div>${U.badge('Offer Sent')}</div>
-        <div class="mt-4">${U.figures([['Rate', '$37/hr'], ['Weeks', '6'], ['Milestones', '3']])}</div>
+        <div class="mt-4">${U.figures([['Rate', '₹3,070/hr'], ['Weeks', '6'], ['Milestones', '3']])}</div>
         <div class="mt-4 grid grid-cols-2 gap-2"><span class="rounded-xl border border-slate-300 text-center text-sm font-semibold py-2.5">Request changes</span><span class="rounded-xl bg-brand-600 text-white text-center text-sm font-semibold py-2.5">Accept offer</span></div>`, 'p-5');
     }
-    return [['Project started', '$1,600', 'Approved'], ['Fixtures installed', '$2,400', 'Approved'], ['Final walkthrough', '$800', 'Work Submitted']]
+    return [['Project started', '₹1,32,800', 'Approved'], ['Fixtures installed', '₹1,99,200', 'Approved'], ['Final walkthrough', '₹66,400', 'Work Submitted']]
       .map(([t, amount, status]) => card(`<div class="flex items-center gap-3"><span class="w-9 h-9 rounded-full flex items-center justify-center ${status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-50 text-blue-800'}">${icon(status === 'Approved' ? 'check' : 'clock')}</span><div class="flex-1 min-w-0"><div class="text-sm font-bold truncate">${t}</div><div class="text-xs text-slate-500">${amount}</div></div>${U.badge(status)}</div>`)).join('');
   }
   const STEPS = [
@@ -129,8 +129,8 @@
     const pro = S.worker('w3');
     const note = (theme, ic, t, time) => `<div data-theme="${theme}" class="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5"><span class="text-brand-600">${icon(ic)}</span><span class="flex-1 text-sm font-semibold truncate">${t}</span><span class="text-[11px] text-slate-400">${time}</span></div>`;
     return [
-      tile('sm:col-span-2 lg:col-span-4', 'sliders-horizontal', 'Precise search', `<div class="flex flex-wrap gap-2">${pill('Electrical Work', true)}${pill('Within Dallas')}${pill('$30+ per hour', true)}${pill('Verified')}${pill('Available now', true)}${pill('Contract')}${pill('Intermediate')}</div>
-        <div class="mt-5 flex items-center gap-4"><div class="relative flex-1 h-1.5 rounded-full bg-slate-100"><div class="absolute left-[22%] right-[28%] inset-y-0 rounded-full bg-ink"></div><span class="absolute left-[22%] top-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white border-[3px] border-ink"></span><span class="absolute right-[28%] top-1/2 translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white border-[3px] border-ink"></span></div><span class="text-sm font-bold">$30–$42</span></div>`),
+      tile('sm:col-span-2 lg:col-span-4', 'sliders-horizontal', 'Precise search', `<div class="flex flex-wrap gap-2">${pill('Electrical Work', true)}${pill('Within Dallas')}${pill('₹2,500+ per hour', true)}${pill('Verified')}${pill('Available now', true)}${pill('Contract')}${pill('Intermediate')}</div>
+        <div class="mt-5 flex items-center gap-4"><div class="relative flex-1 h-1.5 rounded-full bg-slate-100"><div class="absolute left-[22%] right-[28%] inset-y-0 rounded-full bg-ink"></div><span class="absolute left-[22%] top-1/2 -translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white border-[3px] border-ink"></span><span class="absolute right-[28%] top-1/2 translate-x-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-white border-[3px] border-ink"></span></div><span class="text-sm font-bold">₹2,500–₹3,500</span></div>`),
       tile('lg:col-span-2', 'badge-check', 'Verified profiles', `<div class="rounded-2xl bg-slate-50 p-4"><div class="flex items-center gap-3">${U.avatar(pro, 'lg')}<div class="min-w-0"><div class="flex items-center gap-1.5 font-bold text-sm"><span class="truncate">${esc(pro.name)}</span>${U.verified(true, true)}</div><div class="mt-1">${U.stars(pro.rating, pro.reviewCount)}</div></div></div><div class="mt-3">${U.tags(pro.skills, 2)}</div></div>`),
       tile('lg:col-span-2', 'send', 'Apply or invite', `<div class="space-y-2"><div data-theme="worker" class="rounded-xl bg-brand-600 text-white text-sm font-semibold px-4 py-3 flex items-center justify-between">Apply with your rate ${icon('arrow-up-right')}</div><div data-theme="contractor" class="rounded-xl bg-brand-600 text-white text-sm font-semibold px-4 py-3 flex items-center justify-between">Invite to a job ${icon('user-plus')}</div></div>`),
       tile('lg:col-span-2', 'bell', 'Live updates', `<div class="space-y-2">${note('contractor', 'file-text', 'New application', '2m')}${note('worker', 'file-signature', 'Offer received', '1h')}${note('worker', 'check-circle-2', 'Work approved', '3h')}</div>`),
@@ -143,9 +143,9 @@
   function jobCards(trade) {
     const list = S.publicJobs().filter((j) => trade === 'All' || j.category === trade).sort((a, b) => b.postedAt.localeCompare(a.postedAt)).slice(0, 6);
     if (!list.length) return `<div class="md:col-span-2 lg:col-span-3">${U.emptyCard('briefcase', 'No open jobs in this trade')}</div>`;
-    return list.map((j) => `<article class="wb-lift group rounded-2xl border border-slate-200 bg-white p-5 flex flex-col cursor-pointer" data-href="#/w/jobs/${j.id}">
+    return list.map((j) => `<article class="wb-lift group rounded-2xl border border-slate-200 bg-white p-5 flex flex-col cursor-pointer" data-href="#/worker/jobs/${j.id}">
       <div class="flex items-start justify-between gap-3">${U.jobIcon(j.category)}<span class="text-xs text-slate-500">${U.ago(j.postedAt)}</span></div>
-      <h3 class="mt-4 font-bold leading-snug wb-clamp-2 min-h-[2.75rem]"><a href="#/w/jobs/${j.id}">${esc(j.title)}</a></h3>
+      <h3 class="mt-4 font-bold leading-snug wb-clamp-2 min-h-[2.75rem]"><a href="#/worker/jobs/${j.id}">${esc(j.title)}</a></h3>
       <p class="mt-1 text-sm text-slate-500 truncate">${esc(S.contractor(j.contractorId).company)} · ${esc(j.location.replace(', Texas', ''))}</p>
       <div class="mt-5 pt-4 border-t border-slate-100 flex items-center justify-between gap-3"><span class="text-lg font-bold">${U.payRange(j)}</span><span class="w-9 h-9 rounded-full bg-slate-100 text-ink flex items-center justify-center transition group-hover:bg-ink group-hover:text-white group-hover:-rotate-45">${icon('arrow-right')}</span></div>
     </article>`).join('');
@@ -220,7 +220,7 @@
 
       <section id="jobs" class="bg-slate-50 border-t border-slate-200 scroll-mt-16">
         <div class="${wrap} py-16 sm:py-24">
-          ${heading('Open jobs', `<a href="#/w/jobs" class="inline-flex items-center gap-2 text-sm font-semibold hover:underline underline-offset-4">View all ${S.publicJobs().length} jobs ${icon('arrow-right')}</a>`)}
+          ${heading('Open jobs', `<a href="#/worker/jobs" class="inline-flex items-center gap-2 text-sm font-semibold hover:underline underline-offset-4">View all ${S.publicJobs().length} jobs ${icon('arrow-right')}</a>`)}
           <div class="mt-8 flex gap-2 overflow-x-auto wb-noscrollbar pb-1" role="group" aria-label="Filter by trade">
             ${TRADES.map((t, i) => `<button type="button" data-trade="${t}" aria-pressed="${i === 0}" class="shrink-0 rounded-full border border-slate-300 bg-white px-4 min-h-[38px] text-sm font-semibold text-slate-600 transition-colors hover:border-ink aria-pressed:bg-ink aria-pressed:border-ink aria-pressed:text-white">${t}</button>`).join('')}
           </div>
@@ -237,9 +237,9 @@
         </div>
         <div class="py-12 grid grid-cols-2 md:grid-cols-4 gap-8">
           <div class="col-span-2 md:col-span-1" data-theme="worker">${U.logo()}<p class="mt-3 text-sm text-slate-400">Dallas–Fort Worth, Texas</p></div>
-          ${footerGroup('Workers', [['#/w/jobs', 'Find jobs'], ['#/w/contractors', 'Find contractors'], ['#/w/applications', 'My applications']])}
-          ${footerGroup('Contractors', [['#/c/post-job', 'Post a job'], ['#/c/workers', 'Find workers'], ['#/c/jobs', 'My job posts']])}
-          ${footerGroup('Support', [[state.session.role === 'contractor' ? '#/c/help' : '#/w/help', 'Help']])}
+          ${footerGroup('Workers', [['#/worker/jobs', 'Find jobs'], ['#/worker/contractors', 'Find contractors'], ['#/worker/applications', 'My applications']])}
+          ${footerGroup('Contractors', [['#/contractor/post-job', 'Post a job'], ['#/contractor/workers', 'Find workers'], ['#/contractor/jobs', 'My job posts']])}
+          ${footerGroup('Support', [[state.session.role === 'contractor' ? '#/contractor/help' : '#/worker/help', 'Help']])}
         </div>
         <p class="text-sm text-slate-500">© ${new Date().getFullYear()} WorkBridge</p>
       </div>

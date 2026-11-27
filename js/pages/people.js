@@ -35,7 +35,7 @@
     const small = o && o.compact;
     const daily = wf.rateType === 'daily';
     return U.card({
-      href: `#/c/workers/${w.id}`,
+      href: `#/contractor/workers/${w.id}`,
       lead: U.avatar(w, small ? 'md' : 'lg'),
       title: w.name, titleExtra: w.verified ? U.verified(true, true) : '',
       sub: esc(w.title),
@@ -52,8 +52,8 @@
     if (wf.q) out.push(['q', `Search: ${wf.q}`]);
     ['skill', 'location', 'availability', 'experience'].forEach((k) => { if (wf[k]) out.push([k, wf[k]]); });
     if (wf.rating) out.push(['rating', `${wf.rating}+ rating`]);
-    if (wf.min !== '') out.push(['min', `Min $${wf.min} ${wf.rateType}`]);
-    if (wf.max !== '') out.push(['max', `Max $${wf.max} ${wf.rateType}`]);
+    if (wf.min !== '') out.push(['min', `Min ₹${wf.min} ${wf.rateType}`]);
+    if (wf.max !== '') out.push(['max', `Max ₹${wf.max} ${wf.rateType}`]);
     if (wf.verified) out.push(['verified', 'Verified only']);
     return out;
   }
@@ -83,7 +83,7 @@
     paint();
   }
 
-  WB.page('c/workers', () => {
+  WB.page('contractor/workers', () => {
     const f = wf;
     const extra = ['rating', 'min', 'max', 'availability', 'experience'].filter((k) => f[k] !== '').length + (f.verified ? 1 : 0);
     const html = `
@@ -100,7 +100,7 @@
           ${U.field('rating', 'Rating', U.select('rating', [['4.5', '4.5 and up'], ['4.7', '4.7 and up'], ['4.8', '4.8 and up'], ['4.9', '4.9 and up']], f.rating, { placeholder: 'Any rating' }))}
           ${U.field('experience', 'Experience', U.select('experience', K.EXPERIENCE, f.experience, { placeholder: 'Any' }))}
           ${U.field('rateType', 'Show pay', U.select('rateType', [['hourly', 'Per hour'], ['daily', 'Per day']], f.rateType))}
-          <fieldset><legend class="${c.label}">Pay ($)</legend><div class="flex items-center gap-2">${U.input('min', f.min, { type: 'number', min: 0, placeholder: 'Min', cls: 'min-w-0' })}<span class="text-slate-400">–</span>${U.input('max', f.max, { type: 'number', min: 0, placeholder: 'Max', cls: 'min-w-0' })}</div></fieldset>
+          <fieldset><legend class="${c.label}">Pay (₹)</legend><div class="flex items-center gap-2">${U.input('min', f.min, { type: 'number', min: 0, placeholder: 'Min', cls: 'min-w-0' })}<span class="text-slate-400">–</span>${U.input('max', f.max, { type: 'number', min: 0, placeholder: 'Max', cls: 'min-w-0' })}</div></fieldset>
           <label class="flex items-center gap-2 text-sm font-medium text-slate-700 min-h-[40px] sm:mt-6"><input type="checkbox" name="verified" class="w-5 h-5 accent-brand-600" ${f.verified ? 'checked' : ''}> Verified only</label>
         </div>
       </form>
@@ -130,9 +130,9 @@
   }
   WB.workerSections = workerSections;
 
-  WB.page('c/workers/:id', ({ id }, query) => {
+  WB.page('contractor/workers/:id', ({ id }, query) => {
     const w = S.worker(id);
-    if (!w) return WB.notFound('That worker profile was not found.', '#/c/workers', 'Back to Find Workers');
+    if (!w) return WB.notFound('That worker profile was not found.', '#/contractor/workers', 'Back to Find Workers');
     const me = S.me();
     const apps = state.applications.filter((a) => a.workerId === w.id && a.contractorId === me.id);
     const app = apps.find((a) => a.id === query.app);
@@ -154,7 +154,7 @@
       </div>`;
     })() : '';
     const html = `
-      ${app ? U.back(`#/c/jobs/${app.jobId}/applicants`, 'Back to applicants') : U.back('#/c/workers', 'Back to Find Workers')}
+      ${app ? U.back(`#/contractor/jobs/${app.jobId}/applicants`, 'Back to applicants') : U.back('#/contractor/workers', 'Back to Find Workers')}
       ${banner}
       <div class="${c.card} p-5 sm:p-6">
         <div class="flex flex-col sm:flex-row gap-4 sm:items-start">
@@ -175,9 +175,9 @@
         <aside class="space-y-5 order-first xl:order-none">
           ${U.section('Pay & experience', U.dl([['Per hour', U.rate(w.hourlyRate, 'Hourly')], ['Per day', U.rate(w.dailyRate, 'Daily')], ['Experience', U.plural(w.experienceYears, 'year')], ['Jobs done', String(w.completedJobs)]]))}
           ${apps.length || invites.length || contracts.length ? U.section('With your company', `<ul class="space-y-2">
-            ${apps.map((a) => `<li><a class="flex items-center justify-between gap-2 text-sm hover:text-brand-700" href="#/c/jobs/${a.jobId}/applicants"><span class="truncate">Applied · ${esc(S.job(a.jobId).title)}</span>${U.badge(a.status)}</a></li>`).join('')}
-            ${invites.map((i) => `<li><a class="flex items-center justify-between gap-2 text-sm hover:text-brand-700" href="#/c/invitations"><span class="truncate">Invited · ${esc(S.job(i.jobId).title)}</span>${U.badge(i.status)}</a></li>`).join('')}
-            ${contracts.map((k) => `<li><a class="flex items-center justify-between gap-2 text-sm hover:text-brand-700" href="#/c/contracts/${k.id}"><span class="truncate">Hired · ${esc(k.title)}</span>${U.badge(k.status)}</a></li>`).join('')}
+            ${apps.map((a) => `<li><a class="flex items-center justify-between gap-2 text-sm hover:text-brand-700" href="#/contractor/jobs/${a.jobId}/applicants"><span class="truncate">Applied · ${esc(S.job(a.jobId).title)}</span>${U.badge(a.status)}</a></li>`).join('')}
+            ${invites.map((i) => `<li><a class="flex items-center justify-between gap-2 text-sm hover:text-brand-700" href="#/contractor/invitations"><span class="truncate">Invited · ${esc(S.job(i.jobId).title)}</span>${U.badge(i.status)}</a></li>`).join('')}
+            ${contracts.map((k) => `<li><a class="flex items-center justify-between gap-2 text-sm hover:text-brand-700" href="#/contractor/contracts/${k.id}"><span class="truncate">Hired · ${esc(k.title)}</span>${U.badge(k.status)}</a></li>`).join('')}
           </ul>`) : ''}
         </aside>
       </div>`;
@@ -185,7 +185,7 @@
   });
 
   /* ================= Contractor → worker: invite & message ================= */
-  const noJobs = (title) => U.modal({ title, body: U.notice('Publish a job first.', 'amber', 'briefcase'), footer: `${btn('Close', { data: { close: '1' } })}${btn('Post a New Job', { variant: 'primary', href: '#/c/post-job' })}` });
+  const noJobs = (title) => U.modal({ title, body: U.notice('Publish a job first.', 'amber', 'briefcase'), footer: `${btn('Close', { data: { close: '1' } })}${btn('Post a New Job', { variant: 'primary', href: '#/contractor/post-job' })}` });
 
   WB.action('invite', (el) => {
     const w = S.worker(el.dataset.id);
@@ -205,7 +205,7 @@
       title: `Invite ${w.name.split(' ')[0]} to a job`, subtitle: w.title, size: 'lg', dismissible: false,
       body: `<form id="invite-form" novalidate class="space-y-4">
           ${pick}
-          ${U.field('rate', 'Pay you offer ($)', U.input('rate', data.rate, { type: 'number', min: 1, step: 'any' }), { required: true })}
+          ${U.field('rate', 'Pay you offer (₹)', U.input('rate', data.rate, { type: 'number', min: 1, step: 'any' }), { required: true })}
           ${U.field('message', 'Message', U.textarea('message', data.message, { rows: 3, maxlength: 600 }), { required: true })}
           <button type="submit" class="hidden">Send</button>
         </form>`,
@@ -238,7 +238,7 @@
     const me = S.me();
     const existing = S.conversationsFor('contractor', me.id).filter((v) => v.workerId === w.id);
     const jobs = S.activeJobsOf(me.id).filter((j) => !existing.some((v) => v.jobId === j.id));
-    if (existing.length === 1 && !jobs.length) return WB.nav(`#/c/messages/${existing[0].id}`);
+    if (existing.length === 1 && !jobs.length) return WB.nav(`#/contractor/messages/${existing[0].id}`);
     if (!existing.length) {
       if (!S.activeJobsOf(me.id).length) return noJobs('Message Worker');
       if (w.availability === 'Not available') return U.toast(`${w.name} is not available right now.`, 'error');
@@ -246,7 +246,7 @@
     const canStart = jobs.length && w.availability !== 'Not available';
     return U.modal({
       title: `Message ${w.name}`,
-      body: `${existing.length ? `<h3 class="${c.label}">Existing conversations</h3><div class="space-y-2 mb-5">${existing.map((v) => `<a href="#/c/messages/${v.id}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:border-brand-400"><span class="text-sm font-medium">${esc(S.job(v.jobId).title)}</span>${U.badge(S.conversationStatus(v).label)}</a>`).join('')}</div>` : ''}
+      body: `${existing.length ? `<h3 class="${c.label}">Existing conversations</h3><div class="space-y-2 mb-5">${existing.map((v) => `<a href="#/contractor/messages/${v.id}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:border-brand-400"><span class="text-sm font-medium">${esc(S.job(v.jobId).title)}</span>${U.badge(S.conversationStatus(v).label)}</a>`).join('')}</div>` : ''}
         ${canStart ? `<form id="msg-form" novalidate class="space-y-3">${U.field('jobId', existing.length ? 'New conversation' : 'Job', U.select('jobId', jobs.map((j) => [j.id, j.title]), jobs[0].id), { required: true })}${U.field('text', 'Message', U.textarea('text', '', { rows: 3, maxlength: 600 }), { required: true })}<button type="submit" class="hidden">Send</button></form>` : ''}`,
       footer: canStart ? `${btn('Cancel', { data: { close: '1' } })}${btn('Send Message', { variant: 'primary', icon: 'send', data: { send: '1' } })}` : btn('Close', { data: { close: '1' } }),
       onMount(m) {
@@ -260,7 +260,7 @@
           const r = A.sendMessage(conv.id, 'contractor', v.text);
           m.close();
           if (!r.ok) return void U.toast(r.error, 'error');
-          WB.nav(`#/c/messages/${conv.id}`);
+          WB.nav(`#/contractor/messages/${conv.id}`);
           
         };
         form.addEventListener('submit', (e) => { e.preventDefault(); send(); });
@@ -277,7 +277,7 @@
 
   /** Worker-facing company card. The whole card opens the company. */
   function firmCard(f) {
-    const href = `#/w/contractors/${f.id}`;
+    const href = `#/worker/contractors/${f.id}`;
     const open = S.activeJobsOf(f.id).length;
     return U.card({
       href, lead: U.avatar(f, 'lg'),
@@ -316,7 +316,7 @@
   WB.action('firm-clear', () => { ff = blankF(); WB.refresh(); });
   WB.action('firm-filters', () => { fPanel = !fPanel; document.getElementById('firm-filter-panel').classList.toggle('hidden', !fPanel); document.querySelector('[data-action="firm-filters"]').setAttribute('aria-expanded', String(fPanel)); });
 
-  WB.page('w/contractors', () => {
+  WB.page('worker/contractors', () => {
     const f = ff;
     const extra = ['industry', 'rating', 'jobs'].filter((k) => f[k] !== '').length + (f.verified ? 1 : 0);
     const html = `
@@ -348,7 +348,7 @@
 
   function firmSections(f) {
     const jobs = S.activeJobsOf(f.id);
-    const role = state.session.role === 'worker' ? 'w' : 'c';
+    const role = state.session.role === 'worker' ? 'worker' : 'contractor';
     return `
       ${U.section(`Open jobs (${jobs.length})`, jobs.length ? `<ul class="divide-y divide-slate-100">${jobs.map((j) => `<li><a href="#/${role}/jobs/${j.id}" class="py-3 flex items-center gap-3 group">${U.jobIcon(j.category)}<div class="flex-1 min-w-0"><div class="text-sm font-semibold group-hover:text-brand-700">${esc(j.title)}</div><div class="text-xs text-slate-500">${U.payRange(j)} · ${esc(j.location.replace(', Texas', ''))}</div></div>${icon('chevron-right', 'w-4 h-4 text-slate-300')}</a></li>`).join('')}</ul>` : '<p class="text-sm text-slate-500">No open jobs right now.</p>', { bodyCls: 'px-4 sm:px-5 pb-2' })}
       ${f.overview || f.description ? U.section('About', `<p class="text-sm leading-6 text-slate-700 whitespace-pre-line">${esc(f.overview || f.description)}</p>`) : ''}
@@ -357,11 +357,11 @@
   }
   WB.firmSections = firmSections;
 
-  WB.page('w/contractors/:id', ({ id }) => {
+  WB.page('worker/contractors/:id', ({ id }) => {
     const f = S.contractor(id);
-    if (!f) return WB.notFound('That company was not found.', '#/w/contractors', 'Back to Companies');
+    if (!f) return WB.notFound('That company was not found.', '#/worker/contractors', 'Back to Companies');
     const html = `
-      ${U.back('#/w/contractors', 'Back to Companies')}
+      ${U.back('#/worker/contractors', 'Back to Companies')}
       <div class="${c.card} p-5 sm:p-6">
         <div class="flex flex-col sm:flex-row gap-4">${U.avatar(f, 'xl')}<div class="min-w-0 flex-1"><h1 class="text-xl font-semibold tracking-tight">${esc(f.company)}</h1><p class="text-sm text-slate-600">${esc(f.description)}</p><div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">${U.meta('map-pin', f.location)}${U.stars(f.rating, f.reviewCount)}${U.badge(f.verification)}</div></div></div>
         <div class="mt-5 flex flex-col sm:flex-row gap-2">${btn('Message', { variant: 'primary', icon: 'message-circle', action: 'msg-contractor', id: f.id })}${f.website ? `<a href="${esc(f.website)}" target="_blank" rel="noopener" class="${U.BTN.base} ${U.BTN.secondary} ${U.BTN.md}">${icon('external-link')}<span>Website</span></a>` : ''}</div>
@@ -377,15 +377,15 @@
   function invitationTile(i, w) {
     const j = S.job(i.jobId); const other = w ? S.contractor(i.contractorId) : S.worker(i.workerId);
     const app = S.applicationOf(i.workerId, i.jobId);
-    const jobHref = `#/${w ? 'w' : 'c'}/jobs/${j.id}`;
+    const jobHref = `#/${w ? 'worker' : 'contractor'}/jobs/${j.id}`;
     const pending = i.status === 'Pending';
     let actions;
     if (pending && w) actions = `${btn('No Thanks', { action: 'inv-decline', id: i.id, cls: 'flex-1' })}${btn('Apply', { variant: 'soft', icon: 'check', action: 'inv-accept', id: i.id, cls: 'flex-1' })}`;
     else if (pending) actions = `${btn('Message', { variant: 'soft', icon: 'message-circle', action: 'inv-message', id: i.id, cls: 'flex-1' })}${btn('Cancel', { variant: 'ghost', action: 'inv-withdraw', id: i.id })}`;
-    else if (app) actions = btn(w ? 'View Application' : 'See Applicant', { variant: 'soft', href: w ? `#/w/applications/${app.id}` : `#/c/workers/${i.workerId}?app=${app.id}`, cls: 'flex-1' });
+    else if (app) actions = btn(w ? 'View Application' : 'See Applicant', { variant: 'soft', href: w ? `#/worker/applications/${app.id}` : `#/contractor/workers/${i.workerId}?app=${app.id}`, cls: 'flex-1' });
     else actions = btn('View Job', { href: jobHref, cls: 'flex-1' });
     return U.card({
-      href: w ? jobHref : `#/c/workers/${other.id}`,
+      href: w ? jobHref : `#/contractor/workers/${other.id}`,
       lead: U.avatar(other, 'md'),
       title: w ? j.title : other.name,
       sub: esc(w ? other.company : j.title),
@@ -404,10 +404,10 @@
     return `
       ${U.pageHeader(w ? 'My Jobs' : 'My Workers')}
       ${WB.hub(w ? 'worker' : 'hired', 'invited')}
-      ${U.cardList(all.filter((i) => i.status === 'Pending').map(tile), all.filter((i) => i.status !== 'Pending').map(tile), 'Older invitations', U.emptyCard('mail', w ? 'No new invitations' : 'No invitations waiting', '', btn(w ? 'Find Jobs' : 'Find Workers', { variant: 'primary', href: w ? '#/w/jobs' : '#/c/workers' })))}`;
+      ${U.cardList(all.filter((i) => i.status === 'Pending').map(tile), all.filter((i) => i.status !== 'Pending').map(tile), 'Older invitations', U.emptyCard('mail', w ? 'No new invitations' : 'No invitations waiting', '', btn(w ? 'Find Jobs' : 'Find Workers', { variant: 'primary', href: w ? '#/worker/jobs' : '#/contractor/workers' })))}`;
   }
-  WB.page('w/invitations', () => ({ title: 'My Jobs', nav: 'contracts', html: invitationsPage('worker') }));
-  WB.page('c/invitations', () => ({ title: 'My Workers', nav: 'contracts', html: invitationsPage('contractor') }));
+  WB.page('worker/invitations', () => ({ title: 'My Jobs', nav: 'contracts', html: invitationsPage('worker') }));
+  WB.page('contractor/invitations', () => ({ title: 'My Workers', nav: 'contracts', html: invitationsPage('contractor') }));
 
   WB.action('inv-accept', (el) => {
     const i = S.invitation(el.dataset.id);
@@ -427,6 +427,6 @@
   WB.action('inv-message', (el) => {
     const i = S.invitation(el.dataset.id);
     const conv = S.findConversation(i.workerId, i.contractorId, i.jobId) || A.openConversation({ workerId: i.workerId, contractorId: i.contractorId, jobId: i.jobId, invitationId: i.id });
-    WB.nav(`#/${state.session.role === 'worker' ? 'w' : 'c'}/messages/${conv.id}`);
+    WB.nav(`#/${state.session.role === 'worker' ? 'worker' : 'contractor'}/messages/${conv.id}`);
   });
 })();

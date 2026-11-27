@@ -67,7 +67,7 @@
   const group = (title, body) => `<section class="${c.card} p-4 sm:p-5"><h2 class="font-semibold mb-4">${title}</h2><div class="grid sm:grid-cols-2 gap-4">${body}</div></section>`;
 
   /* ================= Worker profile ================= */
-  WB.page('w/profile', () => {
+  WB.page('worker/profile', () => {
     const w = S.me();
     const done = S.profileCompletion(w);
     const html = `
@@ -82,8 +82,8 @@
             ${U.field('skills', 'Skills', U.tagPicker('skills', w.skills, K.SKILLS), { required: true, cls: 'sm:col-span-2' })}
             ${U.field('bio', 'A few words about you', U.textarea('bio', w.bio, { rows: 3, maxlength: 800 }), { optional: true, cls: 'sm:col-span-2' })}`)}
           ${group('Pay & experience', `
-            ${U.field('hourlyRate', 'Per hour ($)', U.input('hourlyRate', w.hourlyRate, { type: 'number', min: 1, step: 'any' }), { required: true })}
-            ${U.field('dailyRate', 'Per day ($)', U.input('dailyRate', w.dailyRate, { type: 'number', min: 1, step: 'any' }), { required: true })}
+            ${U.field('hourlyRate', 'Per hour (₹)', U.input('hourlyRate', w.hourlyRate, { type: 'number', min: 1, step: 'any' }), { required: true })}
+            ${U.field('dailyRate', 'Per day (₹)', U.input('dailyRate', w.dailyRate, { type: 'number', min: 1, step: 'any' }), { required: true })}
             ${U.field('experienceYears', 'Years of experience', U.input('experienceYears', w.experienceYears, { type: 'number', min: 0, max: 60 }), { required: true })}
             ${U.field('experienceLevel', 'Level', U.select('experienceLevel', K.EXPERIENCE, w.experienceLevel))}`)}
           ${U.more('Past work, licenses and projects (optional)', `<div class="space-y-3">${listEditor('workHistory', w.workHistory)}${listEditor('certifications', w.certifications)}${listEditor('portfolio', w.portfolio)}</div>`, { cls: 'bg-white', icon: 'briefcase' })}
@@ -127,7 +127,7 @@
 
   /* ================= Contractor profile ================= */
   let pendingLogo = null;
-  WB.page('c/profile', () => {
+  WB.page('contractor/profile', () => {
     const f = S.me();
     pendingLogo = f.logo;
     const html = `
@@ -214,7 +214,7 @@
     const unread = all.filter((n) => !n.read);
     const tab = query.tab === 'Unread' ? 'Unread' : 'All';
     const list = tab === 'Unread' ? unread : all;
-    const p = role === 'worker' ? 'w' : 'c';
+    const p = role === 'worker' ? 'worker' : 'contractor';
     return {
       title: 'Notifications', nav: 'notifications',
       html: `<div class="max-w-3xl mx-auto">
@@ -224,8 +224,8 @@
       </div>`
     };
   }
-  WB.page('w/notifications', (p, q) => notificationsPage('worker', q));
-  WB.page('c/notifications', (p, q) => notificationsPage('contractor', q));
+  WB.page('worker/notifications', (p, q) => notificationsPage('worker', q));
+  WB.page('contractor/notifications', (p, q) => notificationsPage('contractor', q));
 
   WB.action('open-note', (el) => { const n = A.readNotification(el.dataset.id); if (n) WB.nav(n.link); });
   WB.action('toggle-note', (el) => { A.toggleNotification(el.dataset.id); WB.refresh(); });
@@ -235,7 +235,7 @@
   function settingsPage(role) {
     const me = S.me();
     const pref = state.settings[role];
-    const p = role === 'worker' ? 'w' : 'c';
+    const p = role === 'worker' ? 'worker' : 'contractor';
     const toggle = (name, title) => `<label class="flex items-center justify-between gap-4 py-3 cursor-pointer"><span class="text-sm font-medium">${title}</span>
       <span class="relative inline-flex shrink-0"><input type="checkbox" role="switch" name="${name}" class="peer sr-only" ${pref[name] !== false ? 'checked' : ''}><span class="w-11 h-6 rounded-full bg-slate-300 peer-checked:bg-brand-600 peer-focus-visible:ring-2 peer-focus-visible:ring-offset-2 peer-focus-visible:ring-brand-500 transition-colors"></span><span class="absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform peer-checked:translate-x-5"></span></span></label>`;
     return {
@@ -252,13 +252,13 @@
       }
     };
   }
-  WB.page('w/settings', () => settingsPage('worker'));
-  WB.page('c/settings', () => settingsPage('contractor'));
+  WB.page('worker/settings', () => settingsPage('worker'));
+  WB.page('contractor/settings', () => settingsPage('contractor'));
 
   WB.action('reset-data', () => {
     U.confirm({
       title: 'Reset all data?', message: 'Your changes will be lost.', confirmLabel: 'Reset Data', danger: true,
-      onConfirm: () => { A.reset(); WB.resetJobFilters(); WB.resetWorkerFilters(); WB.resetFirmFilters(); WB.resetWizard(); WB.nav(`#/${state.session.role === 'contractor' ? 'c' : 'w'}/dashboard`); U.toast('Data reset'); }
+      onConfirm: () => { A.reset(); WB.resetJobFilters(); WB.resetWorkerFilters(); WB.resetFirmFilters(); WB.resetWizard(); WB.nav(`#/${state.session.role === 'contractor' ? 'contractor' : 'worker'}/dashboard`); U.toast('Data reset'); }
     });
   });
 
@@ -282,24 +282,24 @@
       </div>`
     };
   }
-  WB.page('w/help', helpPage);
-  WB.page('c/help', helpPage);
+  WB.page('worker/help', helpPage);
+  WB.page('contractor/help', helpPage);
 
   /* ================= Global search ================= */
   function searchPage(role, query) {
     const me = S.me();
     const q = (query.q || '').trim();
     const w = role === 'worker';
-    const p = w ? 'w' : 'c';
+    const p = w ? 'worker' : 'contractor';
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
     const hit = (...parts) => { const t = parts.join(' ').toLowerCase(); return words.every((x) => t.includes(x)); };
     const groups = [];
     if (words.length) {
       const jobs = (w ? S.publicJobs() : S.jobsOf(me.id)).filter((j) => hit(j.title, j.description, j.skills.join(' '), j.location, j.category, S.contractor(j.contractorId).company));
       groups.push([w ? 'Jobs' : 'My job posts', jobs.map((j) => ({ href: `#/${p}/jobs/${j.id}`, icon: 'briefcase', title: j.title, sub: `${S.contractor(j.contractorId).company} · ${j.location}`, status: w ? null : j.status })), w ? 'jobs' : null]);
-      if (w) groups.push(['Contractors', state.contractors.filter((f) => hit(f.company, f.industry, f.location, f.description)).map((f) => ({ href: `#/w/contractors/${f.id}`, icon: 'building-2', title: f.company, sub: `${f.industry} · ${f.location}` })), null]);
-      else groups.push(['Workers', state.workers.filter((x) => hit(x.name, x.title, x.skills.join(' '), x.location)).map((x) => ({ href: `#/c/workers/${x.id}`, icon: 'user', title: x.name, sub: `${x.title} · ${x.location}` })), 'workers']);
-      if (w) groups.push(['Applications', state.applications.filter((a) => a.workerId === me.id && hit(S.job(a.jobId).title, S.contractor(a.contractorId).company, a.status)).map((a) => ({ href: `#/w/applications/${a.id}`, icon: 'file-text', title: S.job(a.jobId).title, sub: S.contractor(a.contractorId).company, status: a.status })), null]);
+      if (w) groups.push(['Contractors', state.contractors.filter((f) => hit(f.company, f.industry, f.location, f.description)).map((f) => ({ href: `#/worker/contractors/${f.id}`, icon: 'building-2', title: f.company, sub: `${f.industry} · ${f.location}` })), null]);
+      else groups.push(['Workers', state.workers.filter((x) => hit(x.name, x.title, x.skills.join(' '), x.location)).map((x) => ({ href: `#/contractor/workers/${x.id}`, icon: 'user', title: x.name, sub: `${x.title} · ${x.location}` })), 'workers']);
+      if (w) groups.push(['Applications', state.applications.filter((a) => a.workerId === me.id && hit(S.job(a.jobId).title, S.contractor(a.contractorId).company, a.status)).map((a) => ({ href: `#/worker/applications/${a.id}`, icon: 'file-text', title: S.job(a.jobId).title, sub: S.contractor(a.contractorId).company, status: a.status })), null]);
       groups.push(['Contracts', S.contractsFor(role, me.id).filter((k) => hit(k.title, S.worker(k.workerId).name, S.contractor(k.contractorId).company, k.status)).map((k) => ({ href: `#/${p}/contracts/${k.id}`, icon: 'file-check-2', title: k.title, sub: w ? S.contractor(k.contractorId).company : S.worker(k.workerId).name, status: k.status })), null]);
       groups.push(['Conversations', S.conversationsFor(role, me.id).filter((v) => hit(S.job(v.jobId).title, S.partyName(w ? 'contractor' : 'worker', w ? v.contractorId : v.workerId), S.messagesFor(v.id).map((m) => m.text).join(' '))).map((v) => ({ href: `#/${p}/messages/${v.id}`, icon: 'message-circle', title: S.partyName(w ? 'contractor' : 'worker', w ? v.contractorId : v.workerId), sub: S.job(v.jobId).title })), null]);
     }
@@ -310,7 +310,7 @@
         ${U.pageHeader('Search')}
         <form id="page-search" role="search" class="flex gap-2 mb-5"><input type="search" name="q" value="${esc(q)}" class="${c.input} !min-h-[44px]" placeholder="Search" aria-label="Search WorkBridge" autocomplete="off">${btn('Search', { variant: 'primary', type: 'submit', icon: 'search', cls: '!min-h-[44px]' })}</form>
         ${!q ? U.emptyCard('search', 'Search jobs, people and messages')
-    : !found ? U.emptyCard('search-x', `No results for “${q}”`, '', btn(w ? 'Browse all jobs' : 'Browse all workers', { variant: 'primary', href: w ? '#/w/jobs' : '#/c/workers' }))
+    : !found ? U.emptyCard('search-x', `No results for “${q}”`, '', btn(w ? 'Browse all jobs' : 'Browse all workers', { variant: 'primary', href: w ? '#/worker/jobs' : '#/contractor/workers' }))
       : `<div class="space-y-5" data-stagger>${groups.filter((g) => g[1].length).map(([title, items, all]) => U.section(`${title} (${items.length})`, `<ul class="divide-y divide-slate-100">${items.slice(0, 5).map((r) => `<li><a href="${r.href}" class="flex items-center gap-3 py-3 group"><span class="text-slate-400">${icon(r.icon)}</span><span class="flex-1 min-w-0"><span class="block text-sm font-medium group-hover:text-brand-700 truncate">${esc(r.title)}</span><span class="block text-xs text-slate-500 truncate">${esc(r.sub)}</span></span>${r.status ? U.badge(r.status) : icon('chevron-right', 'w-4 h-4 text-slate-300')}</a></li>`).join('')}</ul>`, { bodyCls: 'px-4 sm:px-5 pb-2', action: all && items.length > 0 ? `<button type="button" class="${c.link}" data-action="search-all" data-id="${all}" data-q="${esc(q)}">Open in ${all === 'jobs' ? 'Find Jobs' : 'Find Workers'}</button>` : '' })).join('')}</div>`}
       </div>`,
       mount(root) {
@@ -318,10 +318,10 @@
       }
     };
   }
-  WB.page('w/search', (p, q) => searchPage('worker', q));
-  WB.page('c/search', (p, q) => searchPage('contractor', q));
+  WB.page('worker/search', (p, q) => searchPage('worker', q));
+  WB.page('contractor/search', (p, q) => searchPage('contractor', q));
   WB.action('search-all', (el) => {
-    if (el.dataset.id === 'jobs') { WB.resetJobFilters(el.dataset.q); WB.nav('#/w/jobs'); }
-    else { WB.resetWorkerFilters(el.dataset.q); WB.nav('#/c/workers'); }
+    if (el.dataset.id === 'jobs') { WB.resetJobFilters(el.dataset.q); WB.nav('#/worker/jobs'); }
+    else { WB.resetWorkerFilters(el.dataset.q); WB.nav('#/contractor/workers'); }
   });
 })();

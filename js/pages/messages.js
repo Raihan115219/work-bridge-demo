@@ -13,7 +13,7 @@
   const seen = {};
 
   const side = () => state.session.role;
-  const prefix = () => (side() === 'worker' ? 'w' : 'c');
+  const prefix = () => (side() === 'worker' ? 'worker' : 'contractor');
   const otherOf = (v) => (side() === 'worker' ? S.contractor(v.contractorId) : S.worker(v.workerId));
   const nameOf = (e) => e.company || e.name;
   const roomForPanel = () => window.matchMedia('(min-width: 1280px)').matches;
@@ -44,8 +44,8 @@
   function primaryAction(v, o) {
     const { job, app, contract } = links(v);
     if (side() === 'worker') {
-      if (contract) return btn(contract.status === 'Offer Sent' ? 'View Offer' : 'View Work', Object.assign({ variant: contract.status === 'Offer Sent' ? 'soft' : 'secondary', href: `#/w/contracts/${contract.id}` }, o));
-      if (app) return btn('View Application', Object.assign({ href: `#/w/applications/${app.id}` }, o));
+      if (contract) return btn(contract.status === 'Offer Sent' ? 'View Offer' : 'View Work', Object.assign({ variant: contract.status === 'Offer Sent' ? 'soft' : 'secondary', href: `#/worker/contracts/${contract.id}` }, o));
+      if (app) return btn('View Application', Object.assign({ href: `#/worker/applications/${app.id}` }, o));
       return job.status === 'Active' ? btn('Apply', Object.assign({ variant: 'soft', action: 'apply', id: job.id }, o)) : '';
     }
     return app && app.status === 'Declined' ? '' : WB.offerButton(v.workerId, v.jobId, Object.assign({ variant: 'soft' }, o));
@@ -57,7 +57,7 @@
     const q = search.trim().toLowerCase();
     const all = S.conversationsFor(side(), me.id);
     const list = all.filter((v) => !q || [nameOf(otherOf(v)), S.job(v.jobId).title, S.messagesFor(v.id).map((m) => m.text).join(' ')].join(' ').toLowerCase().includes(q));
-    if (!list.length) return U.empty('message-circle', q ? 'No matches' : 'No conversations yet', '', q ? '' : btn(side() === 'worker' ? 'Find Jobs' : 'Find Workers', { size: 'sm', variant: 'primary', href: side() === 'worker' ? '#/w/jobs' : '#/c/workers' }));
+    if (!list.length) return U.empty('message-circle', q ? 'No matches' : 'No conversations yet', '', q ? '' : btn(side() === 'worker' ? 'Find Jobs' : 'Find Workers', { size: 'sm', variant: 'primary', href: side() === 'worker' ? '#/worker/jobs' : '#/contractor/workers' }));
     // The job is only spelled out when one person has several conversations.
     const repeats = (v) => all.filter((x) => (side() === 'worker' ? x.contractorId === v.contractorId : x.workerId === v.workerId)).length > 1;
     return `<ul class="px-2 pb-2 space-y-0.5">${list.map((v) => {
@@ -103,7 +103,7 @@
     const { job, app, contract, invite } = links(v);
     const o = otherOf(v);
     const isW = side() === 'worker';
-    const profile = `#/${isW ? `w/contractors/${o.id}` : `c/workers/${o.id}${app ? `?app=${app.id}` : ''}`}`;
+    const profile = `#/${isW ? `worker/contractors/${o.id}` : `contractor/workers/${o.id}${app ? `?app=${app.id}` : ''}`}`;
     const row = (label, value) => `<div class="flex items-center justify-between gap-3 py-3"><dt class="text-sm text-slate-500">${label}</dt><dd class="text-sm font-medium text-right">${value}</dd></div>`;
     const canShortlist = !isW && app && ['Submitted', 'Under Review'].includes(app.status);
     return `
@@ -205,10 +205,10 @@
     };
   }
 
-  WB.page('w/messages', () => render('worker'));
-  WB.page('w/messages/:id', ({ id }) => render('worker', id));
-  WB.page('c/messages', () => render('contractor'));
-  WB.page('c/messages/:id', ({ id }) => render('contractor', id));
+  WB.page('worker/messages', () => render('worker'));
+  WB.page('worker/messages/:id', ({ id }) => render('worker', id));
+  WB.page('contractor/messages', () => render('contractor'));
+  WB.page('contractor/messages/:id', ({ id }) => render('contractor', id));
 
   /* Wide screens show details beside the chat; smaller ones use a dialog. */
   WB.action('convo-details', (el) => {

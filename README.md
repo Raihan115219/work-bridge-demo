@@ -14,6 +14,22 @@ python -m http.server 5195 --bind 127.0.0.1
 
 An internet connection is needed for the Tailwind, Lucide and Google Fonts CDNs.
 
+### Addresses
+
+| Who | Open | App pages |
+| --- | --- | --- |
+| Workers | `http://localhost:5195/worker/` | `#/worker/…` (e.g. `/worker/#/jobs`) |
+| Contractors | `http://localhost:5195/contractor/` | `#/contractor/…` (e.g. `/contractor/#/workers`) |
+
+The address picks the side, so a worker link always opens the worker view.
+Old short links (`#/w/…`, `#/c/…`) are moved to the new addresses.
+
+### Money
+
+All amounts are in Indian rupees, written the Indian way (₹1,24,500). The sample
+data was written in dollars and is converted once in `js/data.js` (₹83 = $1,
+rounded); saved data from before is replaced (`workbridge.data.v2`).
+
 ## Language
 
 The app opens in **Hindi** by default. Switch between हिन्दी and English with the
@@ -76,6 +92,8 @@ The app is meant for tradespeople, not office users. The idea in one line:
 
 ```
 index.html
+worker/index.html     short address for workers
+contractor/index.html short address for contractors
 css/styles.css        role themes and motion
 js/data.js            seed data (dates are relative to today)
 js/i18n.js            language switcher (Google Translate, Hindi default)

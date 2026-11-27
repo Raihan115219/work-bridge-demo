@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WorkBridge for Workers</title>
+  <!-- Short, shareable address for the worker side. /worker/#/jobs opens #/worker/jobs. -->
+  <script>location.replace('../#/worker/' + (location.hash.replace(/^#\/?/, '') || 'dashboard'));</script>
+  <noscript><meta http-equiv="refresh" content="0; url=../#/worker/dashboard"></noscript>
+</head>
+<body><a href="../#/worker/dashboard">Open WorkBridge for Workers</a></body>
+</html>

@@ -52,6 +52,31 @@
   }
   const review = (author, rating, daysAgo, text) => ({ author, rating, date: iso(daysAgo), text });
 
+  /* The sample amounts were written in US dollars. They are converted once to
+     rupees and rounded to friendly numbers; a fixed-price contract's last step
+     takes the remainder so the steps still add up to the total. */
+  const RUPEES_PER_DOLLAR = 83;
+  function inr(usd) {
+    const v = Number(usd) * RUPEES_PER_DOLLAR;
+    const step = v < 5000 ? 10 : v < 50000 ? 50 : 100;
+    return Math.round(v / step) * step;
+  }
+  function toRupees(d) {
+    d.workers.forEach((w) => { w.hourlyRate = inr(w.hourlyRate); w.dailyRate = inr(w.dailyRate); });
+    d.jobs.forEach((j) => { j.rateMin = inr(j.rateMin); j.rateMax = inr(j.rateMax); });
+    d.applications.forEach((a) => { a.proposedRate = inr(a.proposedRate); });
+    d.invitations.forEach((i) => { i.rate = inr(i.rate); });
+    d.contracts.forEach((k) => {
+      k.rate = inr(k.rate);
+      k.milestones.forEach((m) => { m.amount = inr(m.amount); });
+      if (k.changeRequest && k.changeRequest.proposedRate) k.changeRequest.proposedRate = inr(k.changeRequest.proposedRate);
+      if (k.paymentType === 'Fixed price' && k.milestones.length) {
+        const others = k.milestones.slice(0, -1).reduce((n, m) => n + m.amount, 0);
+        k.milestones[k.milestones.length - 1].amount = k.rate - others;
+      }
+    });
+  }
+
   WB.seed = function seed() {
     /* ---------------- Contractors ---------------- */
     const contractor = (id, o) => Object.assign({ id, logo: '', website: '', verification: 'Verified', pastProjects: [], reviews: [] }, o);
@@ -218,7 +243,7 @@
 
     /* ---------------- Jobs ---------------- */
     const job = (id, contractorId, o) => Object.assign({
-      id, contractorId, status: 'Active', workMode: 'On-site', currency: 'USD', workersNeeded: 1, benefits: '', experienceLevel: 'Intermediate', responsibilities: [], requirements: [], estHours: 40
+      id, contractorId, status: 'Active', workMode: 'On-site', currency: 'INR', workersNeeded: 1, benefits: '', experienceLevel: 'Intermediate', responsibilities: [], requirements: [], estHours: 40
     }, o);
     const jobs = [
       job('j1', 'c1', { title: 'Electrical Technician — Retail Retrofit', category: 'Electrical Work', location: 'Dallas, Texas', jobType: 'Contract', paymentType: 'Hourly', rateMin: 32, rateMax: 40, workersNeeded: 2, skills: ['Electrical Work', 'Lighting Installation', 'Wiring'], startDate: day(9), deadline: day(6), duration: '6 weeks', schedule: 'Mon–Fri, 7:00 AM – 3:30 PM', postedAt: hoursAgo(5), benefits: 'Paid parking, materials supplied, weekly milestone pay',
@@ -384,7 +409,7 @@
       ['system', 'Application submitted for Rooftop HVAC Maintenance Assistant.', iso(6, 9, 20)],
       ['contractor', 'Alex, do you have your own fall-protection harness?', iso(3, 8, 12)],
       ['worker', 'I do, inspected last month. I can bring the log.', iso(3, 9, 2)],
-      ['contractor', 'Perfect. Would $28 per hour work for the first two weeks, then $29 after?', iso(1, 15, 30)]
+      ['contractor', 'Perfect. Would ₹2,320 per hour work for the first two weeks, then ₹2,410 after?', iso(1, 15, 30)]
     ]);
     convo('v3', 'w1', 'c1', 'j4', { applicationId: 'a6', contractId: 'k2' }, { worker: 1, contractor: 0 }, [
       ['contractor', 'Alex, your drywall experience is a good match. Are Tuesday to Thursday still open?', iso(4, 10, 0)],
@@ -401,7 +426,7 @@
     convo('v5', 'w2', 'c1', 'j2', { applicationId: 'a11', contractId: 'k5' }, { worker: 0, contractor: 1 }, [
       ['system', 'Application submitted for Commercial Interior Painting — Two Floors.', iso(3, 9, 20)],
       ['contractor', 'Maria, can you finish both floors in three weeks working evenings?', iso(1, 13, 0)],
-      ['worker', 'Yes. With one helper I can finish in three weeks. Could we agree on $3,900?', hoursAgo(7)]
+      ['worker', 'Yes. With one helper I can finish in three weeks. Could we agree on ₹3,23,700?', hoursAgo(7)]
     ]);
     convo('v6', 'w11', 'c1', 'j3', { applicationId: 'a12', contractId: 'k4' }, { worker: 0, contractor: 1 }, [
       ['system', 'Offer accepted — contract started.', iso(7, 12, 0)],
@@ -417,23 +442,24 @@
     let n = 0;
     const note = (role, userId, type, title, body, link, at, read) => ({ id: `n${++n}`, role, userId, type, title, body, link, createdAt: at, read: !!read });
     const notifications = [
-      note('worker', 'w1', 'invitation', 'New invitation', 'Trinity Property Care invited you to Plumbing Fixture Replacement.', '#/w/invitations', hoursAgo(6)),
-      note('worker', 'w1', 'message', 'New message from BuildRight Services', 'Great. We will confirm crew assignments this week.', '#/w/messages/v1', hoursAgo(5)),
-      note('worker', 'w1', 'offer', 'Offer received', 'BuildRight Services sent you an offer for Drywall & Finish Carpentry.', '#/w/contracts/k2', hoursAgo(26)),
-      note('worker', 'w1', 'message', 'New message from Northline HVAC', 'Would $28 per hour work for the first two weeks?', '#/w/messages/v2', iso(1, 15, 30)),
-      note('worker', 'w1', 'application', 'Application under review', 'Trinity Property Care is reviewing your application.', '#/w/applications/a2', iso(3), true),
-      note('worker', 'w1', 'revision', 'Work approved', 'Start was approved on Panel Upgrade & EV Charger Install.', '#/w/contracts/k1', iso(6), true),
-      note('worker', 'w1', 'completed', 'Contract completed', 'Rooftop & Exterior Lighting Replacement is complete.', '#/w/contracts/k3', iso(12), true),
-      note('contractor', 'c1', 'work', 'Work submitted', 'Victor Alvarez submitted “Week one cleanup” for review.', '#/c/contracts/k4', hoursAgo(2)),
-      note('contractor', 'c1', 'application', 'New job application', 'Hannah Kim applied to Electrical Technician — Retail Retrofit.', '#/c/jobs/j1/applicants', hoursAgo(3)),
-      note('contractor', 'c1', 'application', 'New job application', 'DeShawn Carter applied to Electrical Technician — Retail Retrofit.', '#/c/jobs/j1/applicants', hoursAgo(4)),
-      note('contractor', 'c1', 'message', 'New message from Maria Gonzalez', 'With one helper I can finish in three weeks.', '#/c/messages/v5', hoursAgo(7)),
-      note('contractor', 'c1', 'accepted', 'Offer accepted', 'Victor Alvarez accepted your site cleanup offer.', '#/c/contracts/k4', iso(7), true),
-      note('contractor', 'c1', 'completed', 'Contract completed', 'Rooftop & Exterior Lighting Replacement is complete.', '#/c/contracts/k3', iso(12), true)
+      note('worker', 'w1', 'invitation', 'New invitation', 'Trinity Property Care invited you to Plumbing Fixture Replacement.', '#/worker/invitations', hoursAgo(6)),
+      note('worker', 'w1', 'message', 'New message from BuildRight Services', 'Great. We will confirm crew assignments this week.', '#/worker/messages/v1', hoursAgo(5)),
+      note('worker', 'w1', 'offer', 'Offer received', 'BuildRight Services sent you an offer for Drywall & Finish Carpentry.', '#/worker/contracts/k2', hoursAgo(26)),
+      note('worker', 'w1', 'message', 'New message from Northline HVAC', 'Would ₹2,320 per hour work for the first two weeks?', '#/worker/messages/v2', iso(1, 15, 30)),
+      note('worker', 'w1', 'application', 'Application under review', 'Trinity Property Care is reviewing your application.', '#/worker/applications/a2', iso(3), true),
+      note('worker', 'w1', 'revision', 'Work approved', 'Start was approved on Panel Upgrade & EV Charger Install.', '#/worker/contracts/k1', iso(6), true),
+      note('worker', 'w1', 'completed', 'Contract completed', 'Rooftop & Exterior Lighting Replacement is complete.', '#/worker/contracts/k3', iso(12), true),
+      note('contractor', 'c1', 'work', 'Work submitted', 'Victor Alvarez submitted “Week one cleanup” for review.', '#/contractor/contracts/k4', hoursAgo(2)),
+      note('contractor', 'c1', 'application', 'New job application', 'Hannah Kim applied to Electrical Technician — Retail Retrofit.', '#/contractor/jobs/j1/applicants', hoursAgo(3)),
+      note('contractor', 'c1', 'application', 'New job application', 'DeShawn Carter applied to Electrical Technician — Retail Retrofit.', '#/contractor/jobs/j1/applicants', hoursAgo(4)),
+      note('contractor', 'c1', 'message', 'New message from Maria Gonzalez', 'With one helper I can finish in three weeks.', '#/contractor/messages/v5', hoursAgo(7)),
+      note('contractor', 'c1', 'accepted', 'Offer accepted', 'Victor Alvarez accepted your site cleanup offer.', '#/contractor/contracts/k4', iso(7), true),
+      note('contractor', 'c1', 'completed', 'Contract completed', 'Rooftop & Exterior Lighting Replacement is complete.', '#/contractor/contracts/k3', iso(12), true)
     ];
 
+    toRupees({ workers, jobs, applications, invitations, contracts });
     return {
-      version: 1,
+      version: 2,
       workers, contractors, jobs, applications, invitations, conversations, messages, contracts, notifications,
       savedJobs: { w1: ['j7', 'j15'] },
       settings: { worker: { messages: true, updates: true }, contractor: { messages: true, updates: true } }
