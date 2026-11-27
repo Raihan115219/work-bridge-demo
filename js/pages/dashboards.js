@@ -1,13 +1,44 @@
-/* Role-specific dashboards. */
+/* Home screens. Each one leads with "To do": the few things that need the
+   person now, each with one button. Everything else is a short list. */
 (function () {
   const WB = window.WB;
   const U = WB.ui;
   const { state, get: S, LIVE_CONTRACT } = WB.store;
   const { esc, btn, icon, c } = U;
 
-  const more = (href, label) => `<a href="${href}" class="${c.link}">${label || 'View all'}</a>`;
+  const more = (href, label) => `<a href="${href}" class="${c.link}">${label || 'See all'}</a>`;
   const NOTE_ICON = { application: 'file-text', invitation: 'mail', message: 'message-circle', offer: 'file-signature', accepted: 'check-circle-2', started: 'play-circle', work: 'upload', revision: 'rotate-ccw', approved: 'check-circle-2', completed: 'badge-check' };
   WB.noteIcon = (type) => NOTE_ICON[type] || 'bell';
+
+  /* One place per role for "my stuff", split by a big switch instead of many menu items.
+     Worker:     My Jobs    = Invited | Applied | Working | Done
+     Contractor: My Jobs    = Job posts | Applicants
+                 My Workers = Working | Invited | Done */
+  WB.hub = (which, active, extra) => {
+    const id = state.session.userId;
+    if (which === 'worker') {
+      const mine = S.contractsFor('worker', id);
+      const attention = mine.filter((k) => k.status === 'Offer Sent' || (LIVE_CONTRACT.includes(k.status) && k.milestones.some((m) => m.status === 'Revision Requested'))).length;
+      return U.subnav([
+        { key: 'invited', label: 'Invited', icon: 'mail', href: '#/w/invitations', count: S.pendingInvitations(id) },
+        { key: 'applied', label: 'Applied', icon: 'send', href: '#/w/applications' },
+        { key: 'working', label: 'Offers & Work', icon: 'hard-hat', href: '#/w/contracts', count: attention },
+        { key: 'done', label: 'Done', icon: 'badge-check', href: '#/w/contracts?tab=Done' }
+      ].map((t) => Object.assign(t, { on: t.key === active })), extra);
+    }
+    if (which === 'posts') {
+      return U.subnav([
+        { key: 'jobs', label: 'Job posts', icon: 'briefcase', href: '#/c/jobs' },
+        { key: 'applicants', label: 'Applicants', icon: 'users', href: '#/c/applicants', count: state.applications.filter((a) => a.contractorId === id && a.status === 'Submitted').length }
+      ].map((t) => Object.assign(t, { on: t.key === active })), extra);
+    }
+    const review = S.contractsFor('contractor', id).filter((k) => (LIVE_CONTRACT.includes(k.status) && k.milestones.some((m) => m.status === 'Submitted')) || k.status === 'Changes Requested' || k.amendment).length;
+    return U.subnav([
+      { key: 'working', label: 'Offers & Work', icon: 'hard-hat', href: '#/c/contracts', count: review },
+      { key: 'invited', label: 'Invited', icon: 'mail', href: '#/c/invitations' },
+      { key: 'done', label: 'Done', icon: 'badge-check', href: '#/c/contracts?tab=Done' }
+    ].map((t) => Object.assign(t, { on: t.key === active })), extra);
+  };
 
   function greeting() {
     const h = new Date().getHours();
@@ -22,113 +53,134 @@
       .slice(0, limit);
   }
 
+  const dateChip = (iso) => {
+    const d = U.toDate(iso);
+    return `<span class="w-11 shrink-0 rounded-lg bg-brand-50 text-center py-1"><span class="block text-[10px] font-medium uppercase text-brand-700">${d.toLocaleDateString('en-US', { month: 'short' })}</span><span class="block text-base font-semibold leading-5">${d.getDate()}</span></span>`;
+  };
+
   function milestoneRows(role, items) {
-    return `<ul class="divide-y divide-slate-100">${items.map(({ k, m }) => {
-      const d = U.toDate(m.dueDate);
-      return `<li><a href="#/${role === 'worker' ? 'w' : 'c'}/contracts/${k.id}" class="flex items-center gap-3 py-3 group">
-        <span class="w-11 shrink-0 rounded-lg bg-brand-50 text-center py-1"><span class="block text-[10px] font-semibold uppercase text-brand-700">${d.toLocaleDateString('en-US', { month: 'short' })}</span><span class="block text-base font-bold leading-5">${d.getDate()}</span></span>
-        <span class="min-w-0 flex-1"><span class="block text-sm font-semibold truncate group-hover:text-brand-700">${esc(m.title)}</span><span class="block text-xs text-slate-500 truncate">${esc(role === 'worker' ? S.contractor(k.contractorId).company : S.worker(k.workerId).name)}</span></span>
+    return `<ul class="divide-y divide-slate-100">${items.map(({ k, m }) => `<li><a href="#/${role === 'worker' ? 'w' : 'c'}/contracts/${k.id}" class="flex items-center gap-3 py-3 group">
+        ${dateChip(m.dueDate)}
+        <span class="min-w-0 flex-1"><span class="block text-sm font-medium truncate group-hover:text-brand-700">${esc(m.title)}</span><span class="block text-xs text-slate-500 truncate">${esc(role === 'worker' ? S.contractor(k.contractorId).company : S.worker(k.workerId).name)}</span></span>
         ${m.status === 'Pending' ? '' : U.badge(m.status)}
-      </a></li>`;
-    }).join('')}</ul>`;
+      </a></li>`).join('')}</ul>`;
   }
+
+  /* ---------- To do ---------- */
+  const TONE = { brand: 'bg-brand-100 text-brand-700', amber: 'bg-amber-100 text-amber-800', green: 'bg-emerald-100 text-emerald-800', violet: 'bg-violet-100 text-violet-800' };
+  /** tasks: [{ic, tone, title, sub, cta}] — cta is a ready-made button. */
+  function toDo(tasks) {
+    if (!tasks.length) {
+      return `<div class="${c.card} p-4 sm:p-5 flex items-center gap-3"><span class="w-10 h-10 rounded-full ${TONE.green} flex items-center justify-center shrink-0">${icon('check', 'w-5 h-5')}</span><span class="font-medium">Nothing to do right now</span></div>`;
+    }
+    return `<section class="${c.card}" aria-labelledby="todo-h">
+      <h2 id="todo-h" class="flex items-center gap-2 px-4 sm:px-5 pt-4 pb-1 text-base font-semibold">To do <span class="min-w-[22px] h-[22px] px-1.5 rounded-full bg-brand-600 text-white text-xs font-semibold flex items-center justify-center">${tasks.length}</span></h2>
+      <ul class="divide-y divide-slate-100" data-stagger>${tasks.map((t) => `<li class="flex flex-col sm:flex-row sm:items-center gap-3 px-4 sm:px-5 py-4">
+        <div class="flex items-center gap-3 min-w-0 flex-1">
+          <span class="w-11 h-11 rounded-xl ${TONE[t.tone || 'brand']} flex items-center justify-center shrink-0">${icon(t.ic, 'w-5 h-5')}</span>
+          <span class="min-w-0"><span class="block font-semibold leading-snug">${esc(t.title)}${t.money ? `<span class="ml-2 inline-block rounded-md bg-slate-100 px-1.5 text-[13px] font-semibold text-ink align-middle notranslate" translate="no">${esc(t.money)}</span>` : ''}</span>${t.sub ? `<span class="block text-sm text-slate-500 truncate">${esc(t.sub)}</span>` : ''}</span>
+        </div>
+        <div class="shrink-0 [&>*]:w-full sm:[&>*]:w-auto">${t.cta}</div>
+      </li>`).join('')}</ul>
+    </section>`;
+  }
+  const go = (label, o) => btn(label, Object.assign({ variant: 'soft' }, o));
 
   const hello = (title, actions) => U.pageHeader(title, '', actions, { show: true });
   const list = (extra) => Object.assign({ bodyCls: 'px-4 sm:px-5 pb-2' }, extra);
   const chevron = () => icon('chevron-right', 'w-4 h-4 text-slate-300 transition-transform group-hover:translate-x-1');
-  const banner = (ic, title, sub, action) => `<div class="rounded-xl bg-brand-700 text-white p-4 flex flex-col sm:flex-row sm:items-center gap-3">
-    <span class="hidden sm:flex w-10 h-10 rounded-lg bg-white/15 items-center justify-center">${icon(ic, 'w-5 h-5')}</span>
-    <div class="flex-1 min-w-0"><div class="text-sm font-bold">${esc(title)}</div><div class="text-sm text-white/80 truncate">${esc(sub)}</div></div>${action}</div>`;
 
   /* ---------- Worker ---------- */
   WB.page('w/dashboard', () => {
     const me = S.me();
     const apps = state.applications.filter((a) => a.workerId === me.id);
     const contracts = S.contractsFor('worker', me.id);
-    const discussions = apps.filter((a) => ['Shortlisted', 'Discussion'].includes(a.status)).length;
-    const active = contracts.filter((k) => LIVE_CONTRACT.includes(k.status)).length;
-    const offers = contracts.filter((k) => k.status === 'Offer Sent');
+    const live = contracts.filter((k) => LIVE_CONTRACT.includes(k.status));
     const recommended = S.publicJobs()
       .filter((j) => !S.applicationOf(me.id, j.id))
       .map((j) => ({ j, score: j.skills.filter((s) => me.skills.includes(s)).length * 100 - S.distance(me.location, j.location) - (Date.now() - new Date(j.postedAt)) / 86400000 }))
       .sort((a, b) => b.score - a.score).slice(0, 4).map((x) => x.j);
-    const activity = S.notificationsFor('worker', me.id).slice(0, 4);
-    const work = upcoming('worker', me.id, 3);
     const completion = S.profileCompletion(me);
-    const firms = state.contractors.slice().sort((a, b) => (b.verification === 'Verified') - (a.verification === 'Verified') || b.rating - a.rating).slice(0, 3);
+
+    const tasks = [];
+    contracts.filter((k) => k.status === 'Offer Sent').forEach((k) => tasks.push({ ic: 'file-signature', title: 'New offer', money: U.rate(k.rate, k.paymentType), sub: `${S.contractor(k.contractorId).company} · ${k.title}`, cta: go('View Offer', { href: `#/w/contracts/${k.id}` }) }));
+    state.invitations.filter((i) => i.workerId === me.id && i.status === 'Pending').forEach((i) => tasks.push({ ic: 'mail', tone: 'violet', title: `${S.contractor(i.contractorId).company} invited you`, money: U.rate(i.rate, S.job(i.jobId).paymentType), sub: S.job(i.jobId).title, cta: go('See Invitation', { href: '#/w/invitations?tab=Pending' }) }));
+    live.forEach((k) => {
+      const fix = k.milestones.find((m) => m.status === 'Revision Requested');
+      const next = k.milestones.find((m) => m.status === 'Pending');
+      if (fix) tasks.push({ ic: 'rotate-ccw', tone: 'amber', title: `Fix needed: ${fix.title}`, sub: fix.revisionNote || k.title, cta: go('Send Again', { icon: 'upload', action: 'submit-work', id: k.id, data: { ms: fix.id } }) });
+      else if (next) tasks.push({ ic: 'hard-hat', title: `${next.title} · due ${U.date(next.dueDate)}`, sub: `${S.contractor(k.contractorId).company} · ${k.title}`, cta: go('Mark as Done', { icon: 'check', action: 'submit-work', id: k.id, data: { ms: next.id } }) });
+    });
 
     const html = `
       ${hello(`${greeting()}, ${me.name.split(' ')[0]}`, btn('Find Jobs', { variant: 'primary', icon: 'search', href: '#/w/jobs' }))}
-      <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4" data-stagger>
+      ${toDo(tasks)}
+      <div class="mt-4 grid grid-cols-3 gap-3 sm:gap-4" data-stagger>
         ${U.stat('Applications', apps.length, 'send', '#/w/applications')}
-        ${U.stat('Discussions', discussions, 'messages-square', '#/w/messages')}
-        ${U.stat('Active contracts', active, 'file-check-2', '#/w/contracts')}
-        ${U.stat('Earned this month', U.money(S.earningsThisMonth(me.id)), 'wallet', '#/w/contracts?tab=Completed')}
+        ${U.stat('Active work', live.length, 'hard-hat', '#/w/contracts')}
+        ${U.stat('Earned this month', U.money(S.earningsThisMonth(me.id)), 'wallet', '#/w/contracts?tab=Done')}
       </div>
-      ${offers.length ? `<div class="space-y-3 mt-4">${offers.map((k) => banner('file-signature', `New offer · ${U.rate(k.rate, k.paymentType)}`, S.contractor(k.contractorId).company, btn('View Offer', { size: 'sm', href: `#/w/contracts/${k.id}` }))).join('')}</div>` : ''}
       <div class="mt-6 grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
         <div class="xl:col-span-2 space-y-4 min-w-0">
-          <div class="flex items-center justify-between"><h2 class="text-base font-bold">Recommended jobs</h2>${more('#/w/jobs')}</div>
-          ${recommended.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4" data-stagger>${recommended.map((j) => WB.cards.job(j, { compact: true })).join('')}</div>` : U.emptyCard('briefcase', 'You are all caught up')}
-          ${U.section('Top contractors', `<ul class="divide-y divide-slate-100">${firms.map((f) => `<li><a href="#/w/contractors/${f.id}" class="flex items-center gap-3 py-3 group">${U.avatar(f, 'sm')}<span class="flex-1 min-w-0 text-sm font-semibold truncate group-hover:text-brand-700">${esc(f.company)}</span>${U.stars(f.rating)}${chevron()}</a></li>`).join('')}</ul>`, list({ action: more('#/w/contractors') }))}
+          <div class="flex items-center justify-between"><h2 class="text-base font-semibold">Jobs for you</h2>${more('#/w/jobs')}</div>
+          ${recommended.length ? `<div class="grid grid-cols-1 md:grid-cols-2 gap-4" data-stagger>${recommended.map((j) => WB.cards.job(j, { compact: true })).join('')}</div>` : U.emptyCard('briefcase', 'You have applied to every open job', '', btn('Find Jobs', { variant: 'primary', href: '#/w/jobs' }))}
         </div>
-        <aside class="space-y-6 min-w-0" aria-label="Your activity">
-          ${U.section('Profile', `<div class="flex items-baseline justify-between mb-2"><span class="text-2xl font-bold">${completion.percent}%</span>${more('#/w/profile', completion.percent === 100 ? 'Edit' : 'Complete')}</div>${U.meter(completion.percent, 'Profile completion')}`)}
-          ${U.section('Upcoming work', work.length ? milestoneRows('worker', work) : U.empty('calendar', 'Nothing scheduled'), list())}
-          ${U.section('Recent activity', activity.length ? `<ul class="divide-y divide-slate-100">${activity.map((n) => `<li><button type="button" data-action="open-note" data-id="${n.id}" class="w-full text-left flex items-center gap-3 py-3 group"><span class="text-brand-600">${icon(WB.noteIcon(n.type))}</span><span class="min-w-0 flex-1 text-sm font-medium truncate group-hover:text-brand-700">${esc(n.title)}</span><span class="text-[11px] text-slate-400 shrink-0">${U.ago(n.createdAt)}</span></button></li>`).join('')}</ul>` : U.empty('activity', 'No activity yet'), list({ action: more('#/w/notifications') }))}
+        <aside class="space-y-6 min-w-0" aria-label="Your work">
+          ${completion.percent < 100 ? U.section('Your profile', `<div class="flex items-baseline justify-between mb-2"><span class="text-2xl font-semibold">${completion.percent}%</span><span class="text-sm text-slate-500">complete</span></div>${U.meter(completion.percent, 'Profile completion')}<p class="mt-3 text-sm text-slate-600">A full profile gets more offers.</p><div class="mt-3">${btn('Complete Profile', { size: 'sm', variant: 'soft', href: '#/w/profile', cls: 'w-full' })}</div>`) : ''}
+          ${U.section('Coming up', upcoming('worker', me.id, 4).length ? milestoneRows('worker', upcoming('worker', me.id, 4)) : U.empty('calendar', 'Nothing scheduled'), list())}
+          ${U.section('Companies hiring', `<ul class="divide-y divide-slate-100">${state.contractors.map((f) => ({ f, n: S.activeJobsOf(f.id).length })).filter((x) => x.n).sort((a, b) => b.n - a.n || b.f.rating - a.f.rating).slice(0, 4).map(({ f, n }) => `<li><a href="#/w/contractors/${f.id}" class="flex items-center gap-3 py-3 group">${U.avatar(f, 'sm')}<span class="flex-1 min-w-0"><span class="block text-sm font-medium truncate group-hover:text-brand-700">${esc(f.company)}</span><span class="block text-xs text-slate-500">${U.plural(n, 'open job')}</span></span>${chevron()}</a></li>`).join('')}</ul>`, list({ action: more('#/w/contractors') }))}
         </aside>
       </div>`;
-    return { title: 'Dashboard', nav: 'dashboard', html };
+    return { title: 'Home', nav: 'dashboard', html };
   });
 
   /* ---------- Contractor ---------- */
   WB.page('c/dashboard', () => {
     const me = S.me();
     const jobs = S.jobsOf(me.id);
-    const active = jobs.filter((j) => j.status === 'Active');
+    const open = jobs.filter((j) => j.status === 'Active');
     const apps = state.applications.filter((a) => a.contractorId === me.id);
+    const fresh = apps.filter((a) => a.status === 'Submitted');
     const contracts = S.contractsFor('contractor', me.id);
     const live = contracts.filter((k) => LIVE_CONTRACT.includes(k.status));
-    const hired = new Set(contracts.filter((k) => LIVE_CONTRACT.includes(k.status) || k.status === 'Completed').map((k) => k.workerId)).size;
-    const toReview = live.flatMap((k) => k.milestones.filter((m) => m.status === 'Submitted').map((m) => ({ k, m })));
-    const changes = contracts.filter((k) => k.status === 'Changes Requested' || k.amendment);
     const recent = apps.slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5);
-    const needed = new Set(active.flatMap((j) => j.skills));
+    const needed = new Set(open.flatMap((j) => j.skills));
     const workers = state.workers.filter((w) => w.availability !== 'Not available')
-      .map((w) => ({ w, score: w.skills.filter((s) => needed.has(s)).length * 10 + w.rating }))
+      .map((w) => ({ w, score: w.skills.filter((sk) => needed.has(sk)).length * 10 + w.rating }))
       .sort((a, b) => b.score - a.score).slice(0, 3).map((x) => x.w);
-    const convos = S.conversationsFor('contractor', me.id).slice(0, 4);
-    const work = upcoming('contractor', me.id, 3);
 
-    const alerts = toReview.map(({ k, m }) => ({ ic: 'upload', title: `${S.worker(k.workerId).name} submitted work`, sub: m.title, href: `#/c/contracts/${k.id}`, cta: 'Review Work' }))
-      .concat(changes.map((k) => ({ ic: 'message-square-diff', title: `${S.worker(k.workerId).name} requested changes`, sub: k.title, href: `#/c/contracts/${k.id}`, cta: 'Respond' })));
+    const tasks = [];
+    live.forEach((k) => k.milestones.filter((m) => m.status === 'Submitted').forEach((m) => tasks.push({ ic: 'clipboard-check', title: `${S.worker(k.workerId).name} finished work`, sub: `${m.title} · ${k.title}`, cta: go('Check Work', { action: 'review-work', id: k.id }) })));
+    contracts.filter((k) => k.status === 'Changes Requested').forEach((k) => tasks.push({ ic: 'message-square-diff', tone: 'violet', title: `${S.worker(k.workerId).name} asked for changes`, sub: k.title, cta: go('Change Offer', { action: 'offer-edit', id: k.id }) }));
+    contracts.filter((k) => k.amendment).forEach((k) => tasks.push({ ic: 'rotate-ccw', tone: 'amber', title: `${S.worker(k.workerId).name} wants to change the plan`, sub: k.title, cta: go('Reply', { action: 'resolve-amend', id: k.id }) }));
+    open.forEach((j) => {
+      const n = fresh.filter((a) => a.jobId === j.id).length;
+      if (n) tasks.push({ ic: 'users', title: `${U.plural(n, 'new applicant')}`, sub: j.title, cta: go('See Applicants', { href: `#/c/jobs/${j.id}/applicants?tab=New` }) });
+    });
 
     const html = `
-      ${hello(`Welcome back, ${me.contactName.split(' ')[0]}`, `${btn('Post a New Job', { variant: 'primary', icon: 'plus', href: '#/c/post-job' })}${btn('Find Workers', { icon: 'search', href: '#/c/workers' })}`)}
-      <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4" data-stagger>
-        ${U.stat('Active jobs', active.length, 'briefcase', '#/c/jobs?tab=Active')}
-        ${U.stat('Applicants', apps.length, 'users', '#/c/applicants')}
-        ${U.stat('Workers hired', hired, 'user-check', '#/c/contracts?tab=All')}
-        ${U.stat('Active contracts', live.length, 'file-check-2', '#/c/contracts')}
+      ${hello(`Welcome back, ${me.contactName.split(' ')[0]}`, btn('Post a Job', { variant: 'primary', icon: 'plus', href: '#/c/post-job' }))}
+      ${toDo(tasks)}
+      <div class="mt-4 grid grid-cols-3 gap-3 sm:gap-4" data-stagger>
+        ${U.stat('Open jobs', open.length, 'briefcase', '#/c/jobs?tab=Active')}
+        ${U.stat('New applicants', fresh.length, 'users', '#/c/applicants?tab=New')}
+        ${U.stat('Working now', live.length, 'hard-hat', '#/c/contracts')}
       </div>
-      ${alerts.length ? `<div class="space-y-3 mt-4">${alerts.map((a) => banner(a.ic, a.title, a.sub, btn(a.cta, { size: 'sm', href: a.href }))).join('')}</div>` : ''}
       <div class="mt-6 grid grid-cols-1 xl:grid-cols-3 gap-6 items-start">
         <div class="xl:col-span-2 space-y-6 min-w-0">
-          ${U.section('Recent applicants', recent.length ? `<ul class="divide-y divide-slate-100">${recent.map((a) => {
-            const w = S.worker(a.workerId); const j = S.job(a.jobId);
-            return `<li><a href="#/c/jobs/${j.id}/applicants" class="flex items-center gap-3 py-3 group">${U.avatar(w, 'sm')}<span class="flex-1 min-w-0"><span class="block text-sm font-bold truncate group-hover:text-brand-700">${esc(w.name)}</span><span class="block text-xs text-slate-500 truncate">${esc(j.title)}</span></span><span class="hidden sm:block text-sm font-semibold">${U.rate(a.proposedRate, a.rateType)}</span><span class="sm:w-32 flex justify-end">${U.badge(a.status === 'Submitted' ? 'New' : a.status)}</span></a></li>`;
-          }).join('')}</ul>` : U.empty('users', 'No applicants yet', '', btn('Post a New Job', { variant: 'primary', href: '#/c/post-job' })), list({ action: more('#/c/applicants') }))}
-          ${U.section('Active jobs', active.length ? `<ul class="divide-y divide-slate-100">${active.slice(0, 4).map((j) => `<li><a href="#/c/jobs/${j.id}" class="py-3 flex items-center gap-4 group"><span class="flex-1 min-w-0"><span class="block text-sm font-bold truncate group-hover:text-brand-700">${esc(j.title)}</span><span class="block text-xs text-slate-500">${U.payRange(j)}</span></span><span class="text-xs text-slate-500"><b class="text-sm text-ink">${S.applicationsFor(j.id).length}</b> applied</span>${chevron()}</a></li>`).join('')}</ul>` : U.empty('briefcase', 'No active jobs', '', btn('Post a New Job', { variant: 'primary', href: '#/c/post-job' })), list({ action: more('#/c/jobs') }))}
           <div>
-            <div class="flex items-center justify-between mb-3"><h2 class="text-base font-bold">Recommended workers</h2>${more('#/c/workers')}</div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" data-stagger>${workers.map((w) => `<article class="${c.card} wb-lift p-4 flex flex-col cursor-pointer" data-href="#/c/workers/${w.id}"><div class="flex items-center gap-3">${U.avatar(w, 'md')}<div class="min-w-0"><a href="#/c/workers/${w.id}" class="block text-sm font-bold hover:text-brand-700 truncate">${esc(w.name)}</a><div class="text-xs text-slate-500 truncate">${esc(w.title)}</div></div></div><div class="my-4 flex items-center justify-between">${U.stars(w.rating)}<span class="text-sm font-bold">${U.rate(w.hourlyRate, 'Hourly')}</span></div>${btn('Invite', { variant: 'soft', size: 'sm', action: 'invite', id: w.id, cls: 'mt-auto w-full', label: `Invite ${w.name} to a job` })}</article>`).join('')}</div>
+            <div class="flex items-center justify-between mb-3"><h2 class="text-base font-semibold">Workers for your jobs</h2>${more('#/c/workers')}</div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" data-stagger>${workers.map((w) => WB.cards.worker(w, { compact: true })).join('')}</div>
           </div>
+          ${U.section('Latest applicants', recent.length ? `<ul class="divide-y divide-slate-100">${recent.map((a) => {
+            const w = S.worker(a.workerId); const j = S.job(a.jobId);
+            return `<li><a href="#/c/workers/${w.id}?app=${a.id}" class="flex items-center gap-3 py-3 group">${U.avatar(w, 'sm')}<span class="flex-1 min-w-0"><span class="block text-sm font-semibold truncate group-hover:text-brand-700">${esc(w.name)}</span><span class="block text-xs text-slate-500 truncate">${esc(j.title)}</span></span><span class="hidden sm:block text-sm font-medium">${U.rate(a.proposedRate, a.rateType)}</span><span class="sm:w-28 flex justify-end">${U.badge(a.status === 'Submitted' ? 'New' : a.status)}</span></a></li>`;
+          }).join('')}</ul>` : U.empty('users', 'No applicants yet', '', btn('Post a Job', { variant: 'primary', href: '#/c/post-job' })), list({ action: more('#/c/applicants') }))}
         </div>
-        <aside class="space-y-6 min-w-0" aria-label="Schedule and messages">
-          ${U.section('Upcoming milestones', work.length ? milestoneRows('contractor', work) : U.empty('flag', 'No open milestones'), list())}
-          ${U.section('Recent messages', convos.length ? `<ul class="divide-y divide-slate-100">${convos.map((v) => { const w = S.worker(v.workerId); const m = S.lastMessage(v.id); const un = v.unread.contractor; return `<li><a href="#/c/messages/${v.id}" class="flex items-center gap-3 py-3 group">${U.avatar(w, 'sm')}<span class="min-w-0 flex-1"><span class="block text-sm font-semibold truncate group-hover:text-brand-700">${esc(w.name)}</span><span class="block text-xs truncate ${un ? 'font-semibold text-ink' : 'text-slate-500'}">${esc(m ? m.text : '')}</span></span>${un ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center">${un}<span class="sr-only"> unread</span></span>` : ''}</a></li>`; }).join('')}</ul>` : U.empty('message-circle', 'No messages yet'), list({ action: more('#/c/messages') }))}
+        <aside class="min-w-0" aria-label="Your open jobs">
+          ${U.section('Your open jobs', open.length ? `<ul class="divide-y divide-slate-100">${open.slice(0, 6).map((j) => `<li><a href="#/c/jobs/${j.id}/applicants" class="py-3 flex items-center gap-3 group">${U.jobIcon(j.category)}<span class="flex-1 min-w-0"><span class="block text-sm font-semibold truncate group-hover:text-brand-700">${esc(j.title)}</span><span class="block text-xs text-slate-500">${U.plural(S.applicationsFor(j.id).length, 'applicant')}</span></span>${chevron()}</a></li>`).join('')}</ul>` : U.empty('briefcase', 'No open jobs', '', btn('Post a Job', { variant: 'primary', href: '#/c/post-job' })), list({ action: more('#/c/jobs') }))}
         </aside>
       </div>`;
-    return { title: 'Dashboard', nav: 'dashboard', html };
+    return { title: 'Home', nav: 'dashboard', html };
   });
 })();

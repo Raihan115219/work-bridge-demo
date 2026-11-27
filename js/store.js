@@ -204,7 +204,7 @@
       state.invitations.filter((i) => i.workerId === workerId && i.jobId === jobId && i.status === 'Pending').forEach((i) => { i.status = 'Accepted'; i.applicationId = app.id; });
       const conv = ensureConversation({ workerId, contractorId: job.contractorId, jobId, applicationId: app.id });
       post(conv, 'system', `Application submitted for ${job.title}.`);
-      post(conv, 'worker', form.coverMessage);
+      if (form.coverMessage) post(conv, 'worker', form.coverMessage);
       conv.unread.contractor += 1;
       notify('contractor', job.contractorId, 'application', 'New job application', `${w.name} applied to ${job.title}.`, `#/c/jobs/${jobId}/applicants`);
       save();
@@ -243,7 +243,7 @@
       const app = S.application(appId);
       if (!app || app.status !== 'Submitted') return;
       setApp(app, 'Under Review');
-      notify('worker', app.workerId, 'application', 'Application under review', `${S.contractor(app.contractorId).company} is reviewing your application for ${S.job(app.jobId).title}.`, `#/w/applications/${app.id}`);
+      notify('worker', app.workerId, 'application', 'Application seen', `${S.contractor(app.contractorId).company} is looking at your application for ${S.job(app.jobId).title}.`, `#/w/applications/${app.id}`);
       save();
     },
     shortlist(appId) {
@@ -254,7 +254,7 @@
       app.shortlisted = true;
       const job = S.job(app.jobId);
       const conv = ensureConversation({ workerId: app.workerId, contractorId: app.contractorId, jobId: app.jobId, applicationId: app.id });
-      post(conv, 'system', 'Application shortlisted. You can discuss the details here.');
+      post(conv, 'system', 'You were shortlisted. You can talk about the job here.');
       conv.unread.worker += 1;
       notify('worker', app.workerId, 'application', 'You were shortlisted', `${S.contractor(app.contractorId).company} shortlisted you for ${job.title}.`, `#/w/applications/${app.id}`);
       save();
@@ -333,7 +333,7 @@
       const app = conv.applicationId && S.application(conv.applicationId);
       if (app && senderRole === 'contractor' && ['Submitted', 'Under Review', 'Shortlisted'].includes(app.status)) {
         setApp(app, 'Discussion');
-        notify('worker', conv.workerId, 'application', 'Application in discussion', `${S.contractor(conv.contractorId).company} started a discussion about ${S.job(conv.jobId).title}.`, `#/w/applications/${app.id}`);
+        notify('worker', conv.workerId, 'application', 'New chat', `${S.contractor(conv.contractorId).company} wants to talk about ${S.job(conv.jobId).title}.`, `#/w/applications/${app.id}`);
       }
       const link = `#/${to === 'worker' ? 'w' : 'c'}/messages/${conv.id}`;
       state.notifications = state.notifications.filter((n) => !(n.type === 'message' && !n.read && n.link === link));
@@ -385,16 +385,16 @@
       if (!k || k.status !== 'Offer Sent') return fail('This offer is no longer open.');
       k.status = 'Active';
       k.startedAt = now();
-      log(k, 'Offer accepted — contract started');
+      log(k, 'Offer accepted — work started');
       const app = k.applicationId && S.application(k.applicationId);
       if (app) setApp(app, 'Accepted');
       const conv = ensureConversation({ workerId: k.workerId, contractorId: k.contractorId, jobId: k.jobId, contractId: k.id });
-      post(conv, 'system', 'Offer accepted — contract started.');
+      post(conv, 'system', 'Offer accepted — work started.');
       conv.unread.contractor += 1;
       const name = S.worker(k.workerId).name;
       notify('contractor', k.contractorId, 'accepted', 'Offer accepted', `${name} accepted ${k.title}.`, `#/c/contracts/${k.id}`);
-      notify('contractor', k.contractorId, 'started', 'Contract started', `${k.title} is now active.`, `#/c/contracts/${k.id}`);
-      notify('worker', k.workerId, 'started', 'Contract started', `${k.title} is now active.`, `#/w/contracts/${k.id}`);
+      notify('contractor', k.contractorId, 'started', 'Work started', `${k.title} has started.`, `#/c/contracts/${k.id}`);
+      notify('worker', k.workerId, 'started', 'Work started', `${k.title} has started.`, `#/w/contracts/${k.id}`);
       save();
       return ok({ contract: k });
     },
@@ -403,11 +403,11 @@
       if (!k || k.status !== 'Offer Sent') return fail('This offer is no longer open.');
       k.status = 'Changes Requested';
       k.changeRequest = { note, proposedRate: proposedRate ? Number(proposedRate) : null, at: now() };
-      log(k, 'Worker requested changes');
+      log(k, 'Worker asked for changes');
       const conv = ensureConversation({ workerId: k.workerId, contractorId: k.contractorId, jobId: k.jobId, contractId: k.id });
       post(conv, 'worker', `Requested changes to the offer: ${note}${proposedRate ? ` (proposed rate: $${Number(proposedRate).toLocaleString('en-US')})` : ''}`);
       conv.unread.contractor += 1;
-      notify('contractor', k.contractorId, 'revision', 'Changes requested', `${S.worker(k.workerId).name} asked for changes to ${k.title}.`, `#/c/contracts/${k.id}`);
+      notify('contractor', k.contractorId, 'revision', 'Changes asked', `${S.worker(k.workerId).name} asked for changes to ${k.title}.`, `#/c/contracts/${k.id}`);
       save();
       return ok();
     },
@@ -438,9 +438,9 @@
       if (conv) {
         // Keep the discussion usable: detach the cancelled offer.
         if (conv.contractId === k.id) delete conv.contractId;
-        if (wasSent) post(conv, 'system', 'The offer was withdrawn.');
+        if (wasSent) post(conv, 'system', 'The offer was cancelled.');
       }
-      if (wasSent) notify('worker', k.workerId, 'offer', 'Offer withdrawn', `${S.contractor(k.contractorId).company} withdrew ${k.title}.`, `#/w/contracts/${k.id}`);
+      if (wasSent) notify('worker', k.workerId, 'offer', 'Offer cancelled', `${S.contractor(k.contractorId).company} cancelled ${k.title}.`, `#/w/contracts/${k.id}`);
       save();
       return ok();
     },
@@ -449,14 +449,14 @@
       const k = S.contract(contractId);
       const m = k && k.milestones.find((x) => x.id === milestoneId);
       if (!k || !m || !LIVE_CONTRACT.includes(k.status)) return fail('Work can only be submitted on an active contract.');
-      if (!['Pending', 'Revision Requested'].includes(m.status)) return fail('This milestone has already been submitted.');
+      if (!['Pending', 'Revision Requested'].includes(m.status)) return fail('This step was already sent.');
       m.status = 'Submitted';
       m.submission = { note, link: link || '', at: now() };
       syncContractStatus(k);
-      log(k, `${S.worker(k.workerId).name.split(' ')[0]} submitted “${m.title}”`);
+      log(k, `${S.worker(k.workerId).name.split(' ')[0]} finished “${m.title}”`);
       const conv = S.findConversation(k.workerId, k.contractorId, k.jobId);
-      if (conv) { post(conv, 'system', `Work submitted: ${m.title}.`); conv.unread.contractor += 1; }
-      notify('contractor', k.contractorId, 'work', 'Work submitted', `${S.worker(k.workerId).name} submitted “${m.title}” for review.`, `#/c/contracts/${k.id}`);
+      if (conv) { post(conv, 'system', `Work done: ${m.title}. Waiting for approval.`); conv.unread.contractor += 1; }
+      notify('contractor', k.contractorId, 'work', 'Work done', `${S.worker(k.workerId).name} finished “${m.title}”. Please check it.`, `#/c/contracts/${k.id}`);
       save();
       return ok();
     },
@@ -469,7 +469,7 @@
       syncContractStatus(k);
       log(k, `“${m.title}” approved`);
       const conv = S.findConversation(k.workerId, k.contractorId, k.jobId);
-      if (conv) { post(conv, 'system', `Milestone approved: ${m.title}.`); conv.unread.worker += 1; }
+      if (conv) { post(conv, 'system', `Work approved: ${m.title}.`); conv.unread.worker += 1; }
       const allDone = k.milestones.every((x) => x.status === 'Approved');
       notify('worker', k.workerId, 'approved', 'Work approved', `“${m.title}” was approved on ${k.title}.`, `#/w/contracts/${k.id}`);
       save();
@@ -482,10 +482,10 @@
       m.status = 'Revision Requested';
       m.revisionNote = note;
       syncContractStatus(k);
-      log(k, `Revision requested on “${m.title}”`);
+      log(k, `Fix asked on “${m.title}”`);
       const conv = S.findConversation(k.workerId, k.contractorId, k.jobId);
       if (conv) { post(conv, 'contractor', `Revision requested for “${m.title}”: ${note}`); conv.unread.worker += 1; }
-      notify('worker', k.workerId, 'revision', 'Revision requested', `Please revise “${m.title}” on ${k.title}.`, `#/w/contracts/${k.id}`);
+      notify('worker', k.workerId, 'revision', 'Fix needed', `Please fix “${m.title}” on ${k.title}.`, `#/w/contracts/${k.id}`);
       save();
       return ok();
     },
@@ -493,17 +493,17 @@
       const k = S.contract(id);
       if (!k || !LIVE_CONTRACT.includes(k.status)) return fail('Only active contracts can be completed.');
       const left = k.milestones.filter((m) => m.status !== 'Approved').length;
-      if (left) return fail(`${left} milestone${left > 1 ? 's' : ''} still need${left > 1 ? '' : 's'} approval.`);
+      if (left) return fail(`${left} work step${left > 1 ? 's' : ''} still need${left > 1 ? '' : 's'} approval.`);
       k.status = 'Completed';
       k.completedAt = now();
       delete k.amendment;
-      log(k, 'Contract marked completed');
+      log(k, 'Job finished');
       S.worker(k.workerId).completedJobs += 1;
       S.contractor(k.contractorId).completedJobs += 1;
       const conv = S.findConversation(k.workerId, k.contractorId, k.jobId);
-      if (conv) { post(conv, 'system', 'Contract completed.'); conv.unread.worker += 1; }
-      notify('worker', k.workerId, 'completed', 'Contract completed', `${k.title} is complete.`, `#/w/contracts/${k.id}`);
-      notify('contractor', k.contractorId, 'completed', 'Contract completed', `${k.title} is complete.`, `#/c/contracts/${k.id}`);
+      if (conv) { post(conv, 'system', 'Job finished.'); conv.unread.worker += 1; }
+      notify('worker', k.workerId, 'completed', 'Job finished', `${k.title} is finished.`, `#/w/contracts/${k.id}`);
+      notify('contractor', k.contractorId, 'completed', 'Job finished', `${k.title} is finished.`, `#/c/contracts/${k.id}`);
       save();
       return ok();
     },
@@ -511,11 +511,11 @@
       const k = S.contract(id);
       if (!k || !LIVE_CONTRACT.includes(k.status)) return fail('Revisions can only be requested on an active contract.');
       k.amendment = { note, at: now() };
-      log(k, 'Worker requested a contract revision');
+      log(k, 'Worker asked to change the plan');
       const conv = ensureConversation({ workerId: k.workerId, contractorId: k.contractorId, jobId: k.jobId, contractId: k.id });
       post(conv, 'worker', `Contract revision request: ${note}`);
       conv.unread.contractor += 1;
-      notify('contractor', k.contractorId, 'revision', 'Revision requested', `${S.worker(k.workerId).name} requested a revision to ${k.title}.`, `#/c/contracts/${k.id}`);
+      notify('contractor', k.contractorId, 'revision', 'Plan change asked', `${S.worker(k.workerId).name} wants to change the plan for ${k.title}.`, `#/c/contracts/${k.id}`);
       save();
       return ok();
     },
@@ -524,11 +524,11 @@
       if (!k || !k.amendment) return fail('There is no open revision request.');
       if (newEndDate) k.endDate = newEndDate;
       delete k.amendment;
-      log(k, newEndDate ? 'Revision request answered; completion date updated' : 'Revision request answered');
+      log(k, newEndDate ? 'Plan change answered; finish date moved' : 'Plan change answered');
       const conv = ensureConversation({ workerId: k.workerId, contractorId: k.contractorId, jobId: k.jobId, contractId: k.id });
       post(conv, 'contractor', reply);
       conv.unread.worker += 1;
-      notify('worker', k.workerId, 'revision', 'Revision request answered', `${S.contractor(k.contractorId).company} replied about ${k.title}.`, `#/w/contracts/${k.id}`);
+      notify('worker', k.workerId, 'revision', 'Answer to your request', `${S.contractor(k.contractorId).company} replied about ${k.title}.`, `#/w/contracts/${k.id}`);
       save();
       return ok();
     },

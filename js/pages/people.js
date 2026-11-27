@@ -11,8 +11,6 @@
   /* ================= Find Workers ================= */
   const blankW = () => ({ q: '', skill: '', location: '', rating: '', rateType: 'hourly', min: '', max: '', availability: '', experience: '', verified: false });
   let wf = blankW();
-  let view = 'grid';
-  try { view = localStorage.getItem('workbridge.workerView') || 'grid'; } catch (e) { /* ignore */ }
   let wPanel = false;
   WB.resetWorkerFilters = (q) => { wf = blankW(); wf.q = q || ''; };
 
@@ -32,25 +30,22 @@
     }).sort((a, b) => (a.availability === 'Not available') - (b.availability === 'Not available') || b.rating - a.rating || b.completedJobs - a.completedJobs);
   }
 
-  function workerCard(w, mode) {
-    const href = `#/c/workers/${w.id}`;
+  /** Contractor-facing worker card. The whole card opens the profile. */
+  function workerCard(w, o) {
+    const small = o && o.compact;
     const daily = wf.rateType === 'daily';
-    const rate = `<span class="text-base font-bold">${U.rate(daily ? w.dailyRate : w.hourlyRate, daily ? 'Daily' : 'Hourly')}</span>`;
-    const actions = `${U.btn('', { size: 'sm', icon: 'message-circle', action: 'msg-worker', id: w.id, label: `Message ${w.name}`, title: 'Message', cls: '!px-3' })}${btn('Invite', { size: 'sm', variant: 'primary', icon: 'user-plus', action: 'invite', id: w.id, label: `Invite ${w.name} to a job`, cls: 'flex-1' })}`;
-    const head = `<div class="flex items-start gap-3 min-w-0">${U.avatar(w, 'lg')}<div class="min-w-0"><div class="flex items-center gap-1.5"><h3 class="font-bold truncate"><a href="${href}" class="hover:text-brand-700">${esc(w.name)}</a></h3>${U.verified(w.verified, true)}</div><p class="text-sm text-slate-500 truncate">${esc(w.title)}</p><div class="mt-1">${U.meta('map-pin', w.location.replace(', Texas', ''))}</div></div></div>`;
-    const facts = `<div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-600">${U.stars(w.rating, w.reviewCount)}<span>${w.completedJobs} jobs</span><span>${U.plural(w.experienceYears, 'yr')}</span></div>`;
-    if (mode === 'list') {
-      return `<article class="${c.card} wb-lift p-4 sm:p-5 cursor-pointer flex flex-col lg:flex-row gap-4" data-href="${href}">
-        <div class="flex-1 min-w-0 space-y-3">${head}${facts}${U.tags(w.skills, 4)}</div>
-        <div class="lg:w-48 shrink-0 flex flex-col gap-2 lg:items-end"><div class="flex lg:flex-col items-baseline lg:items-end gap-x-2">${rate}</div>${U.badge(w.availability)}<div class="mt-auto flex gap-2 w-full lg:pt-2">${actions}</div></div>
-      </article>`;
-    }
-    return `<article class="${c.card} wb-lift p-4 sm:p-5 cursor-pointer flex flex-col gap-3 min-w-0" data-href="${href}">
-      ${head}${facts}${U.tags(w.skills, 3)}
-      <div class="flex flex-wrap items-center justify-between gap-2"><div class="flex items-baseline gap-2">${rate}</div>${U.badge(w.availability)}</div>
-      <div class="mt-auto pt-1 flex gap-2">${actions}</div>
-    </article>`;
+    return U.card({
+      href: `#/c/workers/${w.id}`,
+      lead: U.avatar(w, small ? 'md' : 'lg'),
+      title: w.name, titleExtra: w.verified ? U.verified(true, true) : '',
+      sub: esc(w.title),
+      corner: small ? '' : U.badge(w.availability),
+      price: U.rate(daily ? w.dailyRate : w.hourlyRate, daily ? 'Daily' : 'Hourly'),
+      note: small ? U.stars(w.rating) : WB.cityNote(w.location, `${U.stars(w.rating)}<span class="mx-1">·</span>`),
+      actions: btn(small ? 'Invite' : 'Invite to Job', { variant: 'soft', icon: 'user-plus', action: 'invite', id: w.id, label: `Invite ${w.name} to a job`, cls: 'flex-1' })
+    });
   }
+  WB.cards.worker = workerCard;
 
   function wChips() {
     const out = [];
@@ -67,24 +62,19 @@
     const root = document.getElementById('worker-results');
     if (!root) return;
     const list = workerResults();
-    const items = wChips();
+    const items = wChips().filter(([k]) => !['q', 'skill', 'location'].includes(k));
     root.innerHTML = `
       ${items.length ? `<div class="mb-3">${WB.chipRow(items, 'worker-chip', 'worker-clear')}</div>` : ''}
-      <div class="flex items-center justify-between mb-3 gap-3"><p class="text-sm text-slate-500" role="status">${U.plural(list.length, 'worker')}</p>
-        <div class="inline-flex rounded-[10px] border border-slate-300 bg-white p-0.5" role="group" aria-label="Result layout">${['grid', 'list'].map((m) => `<button type="button" data-action="worker-view" data-id="${m}" aria-pressed="${view === m}" class="inline-flex items-center gap-1.5 rounded-lg px-3 min-h-[32px] text-xs font-semibold ${view === m ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100'}">${icon(m === 'grid' ? 'layout-grid' : 'list', 'w-3.5 h-3.5')}${m === 'grid' ? 'Grid' : 'List'}</button>`).join('')}</div></div>
-      ${list.length ? `<div class="${view === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4' : 'space-y-4'}" data-stagger>${list.map((w) => workerCard(w, view)).join('')}</div>` : U.emptyCard('user-search', 'No matching workers', '', btn('Clear filters', { variant: 'primary', action: 'worker-clear' }))}`;
-    const n = items.filter((i) => i[0] !== 'q').length;
-    const count = document.getElementById('worker-filter-count');
-    if (count) count.textContent = n ? ` (${n})` : '';
+      <p class="text-sm text-slate-500 mb-3" role="status">${U.plural(list.length, 'worker')}</p>
+      ${list.length ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" data-stagger>${list.map((w) => workerCard(w)).join('')}</div>` : U.emptyCard('user-search', 'No matching workers', '', btn('Clear filters', { variant: 'primary', action: 'worker-clear' }))}`;
     U.icons();
   }
 
   WB.action('worker-chip', (el) => { const k = el.dataset.id; wf[k] = k === 'verified' ? false : ''; WB.refresh(); });
   WB.action('worker-clear', () => { wf = blankW(); WB.refresh(); });
-  WB.action('worker-view', (el) => { view = el.dataset.id; try { localStorage.setItem('workbridge.workerView', view); } catch (e) { /* ignore */ } paintWorkers(); });
   WB.action('worker-filters', () => { wPanel = !wPanel; document.getElementById('worker-filter-panel').classList.toggle('hidden', !wPanel); document.querySelector('[data-action="worker-filters"]').setAttribute('aria-expanded', String(wPanel)); });
 
-  const filterToggle = (action, panel, open, countId) => `<button type="button" data-action="${action}" aria-expanded="${open}" aria-controls="${panel}" class="xl:hidden ${U.BTN.base} ${U.BTN.secondary} ${U.BTN.md} !min-h-[44px]">${icon('sliders-horizontal')}<span>Filters<span id="${countId}"></span></span></button>`;
+  const filterToggle = (action, panel, open, n) => `<button type="button" data-action="${action}" aria-expanded="${open}" aria-controls="${panel}" class="col-span-2 md:col-span-1 ${U.BTN.base} ${U.BTN.secondary} ${U.BTN.md} !min-h-[44px]">${icon('sliders-horizontal')}<span>More filters${n ? ` (${n})` : ''}</span></button>`;
 
   function wireDiscovery(root, ids, read, paint) {
     const forms = ids.map((id) => root.querySelector(id));
@@ -95,48 +85,48 @@
 
   WB.page('c/workers', () => {
     const f = wf;
+    const extra = ['rating', 'min', 'max', 'availability', 'experience'].filter((k) => f[k] !== '').length + (f.verified ? 1 : 0);
     const html = `
       ${U.pageHeader('Find Workers')}
-      <form id="worker-search" role="search" class="${c.card} p-3 sm:p-4 flex gap-3">
-        <div class="relative flex-1"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">${icon('search')}</span><input type="search" name="q" value="${esc(f.q)}" class="${c.input} !pl-9 !min-h-[44px]" placeholder="Search workers by name, skill, or location" aria-label="Search workers by name, skill, or location" autocomplete="off"></div>
-        ${filterToggle('worker-filters', 'worker-filter-panel', wPanel, 'worker-filter-count')}
+      <form id="worker-search" role="search" class="${c.card} p-3 sm:p-4 grid grid-cols-2 md:flex gap-2 sm:gap-3">
+        <div class="relative col-span-2 md:flex-1"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">${icon('search')}</span><input type="search" name="q" value="${esc(f.q)}" class="${c.input} !pl-9 !min-h-[44px]" placeholder="Search by name or skill" aria-label="Search workers by name or skill" autocomplete="off"></div>
+        <div class="md:w-48">${U.select('skill', [...new Set(state.workers.flatMap((w) => w.skills))].sort(), f.skill, { placeholder: 'Any skill', label: 'Skill', id: 'worker-skill' })}</div>
+        <div class="md:w-44">${U.select('location', K.LOCATIONS, f.location, { placeholder: 'Any city', label: 'City', id: 'worker-location' })}</div>
+        ${filterToggle('worker-filters', 'worker-filter-panel', wPanel, extra)}
       </form>
-      <div class="mt-4 grid grid-cols-1 xl:grid-cols-[260px_minmax(0,1fr)] gap-5 items-start">
-        <form id="worker-filter-panel" class="${wPanel ? '' : 'hidden'} xl:block ${c.card} p-4" aria-label="Worker filters">
-          <div class="flex items-center justify-between mb-3"><h2 class="text-sm font-bold">Filters</h2><button type="button" data-action="worker-clear" class="${c.link} !text-xs">Clear</button></div>
-          <div class="grid sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-1 gap-3">
-            ${U.field('skill', 'Skill', U.select('skill', [...new Set(state.workers.flatMap((w) => w.skills))].sort(), f.skill, { placeholder: 'Any skill' }))}
-            ${U.field('location', 'Location', U.select('location', K.LOCATIONS, f.location, { placeholder: 'Any location' }))}
-            ${U.field('rating', 'Rating', U.select('rating', [['4.5', '4.5 and up'], ['4.7', '4.7 and up'], ['4.8', '4.8 and up'], ['4.9', '4.9 and up']], f.rating, { placeholder: 'Any rating' }))}
-            ${U.field('rateType', 'Rate type', U.select('rateType', [['hourly', 'Hourly rate'], ['daily', 'Daily rate']], f.rateType))}
-            <fieldset><legend class="${c.label}">Rate (USD)</legend><div class="flex items-center gap-2">${U.input('min', f.min, { type: 'number', min: 0, placeholder: 'Min', cls: 'min-w-0' })}<span class="text-slate-400">–</span>${U.input('max', f.max, { type: 'number', min: 0, placeholder: 'Max', cls: 'min-w-0' })}</div></fieldset>
-            ${U.field('availability', 'Availability', U.select('availability', K.AVAILABILITY, f.availability, { placeholder: 'Any availability' }))}
-            ${U.field('experience', 'Experience', U.select('experience', K.EXPERIENCE, f.experience, { placeholder: 'Any level' }))}
-            <label class="flex items-center gap-2 text-sm font-medium text-slate-700 min-h-[40px]"><input type="checkbox" name="verified" class="w-4 h-4 accent-brand-600" ${f.verified ? 'checked' : ''}> Verified only</label>
-          </div>
-        </form>
-        <div id="worker-results" class="min-w-0"></div>
-      </div>`;
+      <form id="worker-filter-panel" class="${wPanel ? '' : 'hidden'} mt-3 ${c.card} p-4" aria-label="More filters">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${U.field('availability', 'Free to work', U.select('availability', K.AVAILABILITY, f.availability, { placeholder: 'Any' }))}
+          ${U.field('rating', 'Rating', U.select('rating', [['4.5', '4.5 and up'], ['4.7', '4.7 and up'], ['4.8', '4.8 and up'], ['4.9', '4.9 and up']], f.rating, { placeholder: 'Any rating' }))}
+          ${U.field('experience', 'Experience', U.select('experience', K.EXPERIENCE, f.experience, { placeholder: 'Any' }))}
+          ${U.field('rateType', 'Show pay', U.select('rateType', [['hourly', 'Per hour'], ['daily', 'Per day']], f.rateType))}
+          <fieldset><legend class="${c.label}">Pay ($)</legend><div class="flex items-center gap-2">${U.input('min', f.min, { type: 'number', min: 0, placeholder: 'Min', cls: 'min-w-0' })}<span class="text-slate-400">–</span>${U.input('max', f.max, { type: 'number', min: 0, placeholder: 'Max', cls: 'min-w-0' })}</div></fieldset>
+          <label class="flex items-center gap-2 text-sm font-medium text-slate-700 min-h-[40px] sm:mt-6"><input type="checkbox" name="verified" class="w-5 h-5 accent-brand-600" ${f.verified ? 'checked' : ''}> Verified only</label>
+        </div>
+      </form>
+      <div id="worker-results" class="mt-4 min-w-0"></div>`;
     return {
       title: 'Find Workers', nav: 'workers', html,
       mount(root) {
         wireDiscovery(root, ['#worker-search', '#worker-filter-panel'], ([search, panel]) => {
-          wf = Object.assign(blankW(), U.formData(panel), { q: U.formData(search).q, verified: panel.elements.verified.checked });
+          const a = U.formData(search);
+          wf = Object.assign(blankW(), U.formData(panel), { q: a.q, skill: a.skill, location: a.location, verified: panel.elements.verified.checked });
         }, paintWorkers);
       }
     };
   });
 
   /* ================= Profile building blocks ================= */
-  const reviews = (list) => (list.length ? `<ul class="divide-y divide-slate-100">${list.map((r) => `<li class="py-3 first:pt-0 last:pb-0"><div class="flex items-center justify-between gap-2"><span class="text-sm font-bold">${esc(r.author)}</span>${U.stars(r.rating)}</div><p class="mt-1 text-sm text-slate-700">${esc(r.text)}</p><p class="mt-1 text-xs text-slate-400">${U.date(r.date)}</p></li>`).join('')}</ul>` : '<p class="text-sm text-slate-500">No reviews yet.</p>');
+  const reviews = (list) => (list.length ? `<ul class="divide-y divide-slate-100">${list.map((r) => `<li class="py-3 first:pt-0 last:pb-0"><div class="flex items-center justify-between gap-2"><span class="text-sm font-semibold">${esc(r.author)}</span>${U.stars(r.rating)}</div><p class="mt-1 text-sm text-slate-700">${esc(r.text)}</p><p class="mt-1 text-xs text-slate-400">${U.date(r.date)}</p></li>`).join('')}</ul>` : '<p class="text-sm text-slate-500">No reviews yet.</p>');
 
   function workerSections(w) {
+    const has = (list) => list && list.length;
     return `
-      ${U.section('About', `<p class="text-sm leading-6 text-slate-700 whitespace-pre-line">${esc(w.bio || 'No bio added yet.')}</p><div class="mt-4">${U.tags(w.skills)}</div>`)}
-      ${U.section('Work history', w.workHistory.length ? `<ul class="space-y-4">${w.workHistory.map((h) => `<li class="flex gap-3"><span class="text-slate-400 mt-0.5">${icon('briefcase')}</span><div><div class="text-sm font-bold">${esc(h.role)}</div><div class="text-xs text-slate-500">${esc(h.company)} · ${esc(h.period)}</div><p class="mt-1 text-sm text-slate-700">${esc(h.summary)}</p></div></li>`).join('')}</ul>` : '<p class="text-sm text-slate-500">No work history added.</p>')}
-      ${U.section('Portfolio', w.portfolio.length ? `<div class="grid sm:grid-cols-2 gap-3">${w.portfolio.map((p) => `<div class="rounded-xl border border-slate-200 p-4"><div class="flex items-center gap-2 text-xs font-semibold text-brand-700">${icon('image', 'w-3.5 h-3.5')}${esc(p.category)}</div><div class="mt-2 text-sm font-bold">${esc(p.title)}</div><p class="mt-1 text-sm text-slate-600">${esc(p.description)}</p></div>`).join('')}</div>` : '<p class="text-sm text-slate-500">No portfolio projects yet.</p>')}
-      ${U.section('Certifications', w.certifications.length ? `<ul class="space-y-2">${w.certifications.map((x) => `<li class="flex items-start gap-2 text-sm"><span class="text-emerald-600 mt-0.5">${icon('award')}</span><span><b>${esc(x.name)}</b><span class="text-slate-500"> · ${esc(x.issuer)} · ${esc(x.year)}</span></span></li>`).join('')}</ul>` : '<p class="text-sm text-slate-500">No certifications listed.</p>')}
-      ${U.section('Reviews', reviews(w.reviews))}`;
+      ${U.section('About', `${w.bio ? `<p class="text-sm leading-6 text-slate-700 whitespace-pre-line mb-4">${esc(w.bio)}</p>` : ''}${U.tags(w.skills)}`)}
+      ${has(w.reviews) ? U.section(`Reviews (${w.reviews.length})`, reviews(w.reviews)) : ''}
+      ${has(w.workHistory) ? U.section('Past work', `<ul class="space-y-4">${w.workHistory.map((h) => `<li class="flex gap-3"><span class="text-slate-400 mt-0.5">${icon('briefcase')}</span><div><div class="text-sm font-semibold">${esc(h.role)}</div><div class="text-xs text-slate-500">${esc(h.company)} · ${esc(h.period)}</div>${h.summary ? `<p class="mt-1 text-sm text-slate-700">${esc(h.summary)}</p>` : ''}</div></li>`).join('')}</ul>`) : ''}
+      ${has(w.certifications) ? U.section('Licenses & certificates', `<ul class="space-y-2">${w.certifications.map((x) => `<li class="flex items-start gap-2 text-sm"><span class="text-emerald-600 mt-0.5">${icon('award')}</span><span><b>${esc(x.name)}</b><span class="text-slate-500"> · ${esc(x.issuer)}${x.year ? ` · ${esc(x.year)}` : ''}</span></span></li>`).join('')}</ul>`) : ''}
+      ${has(w.portfolio) ? U.section('Projects', `<div class="grid sm:grid-cols-2 gap-3">${w.portfolio.map((pr) => `<div class="rounded-xl border border-slate-200 p-4"><div class="flex items-center gap-2 text-xs font-medium text-brand-700">${icon('image', 'w-3.5 h-3.5')}${esc(pr.category)}</div><div class="mt-2 text-sm font-semibold">${esc(pr.title)}</div>${pr.description ? `<p class="mt-1 text-sm text-slate-600">${esc(pr.description)}</p>` : ''}</div>`).join('')}</div>`) : ''}`;
   }
   WB.workerSections = workerSections;
 
@@ -153,7 +143,7 @@
       const j = S.job(app.jobId);
       const canShortlist = ['Submitted', 'Under Review'].includes(app.status);
       return `<div class="mb-5 rounded-xl border border-brand-200 bg-brand-50 p-4">
-        <div class="flex flex-wrap items-center gap-2 text-sm"><span>Application for <b>${esc(j.title)}</b> · proposed ${U.rate(app.proposedRate, app.rateType)}</span>${U.badge(app.status === 'Submitted' ? 'New' : app.status)}</div>
+        <div class="flex flex-wrap items-center gap-2 text-sm"><span>Applied for <b>${esc(j.title)}</b> · asks ${U.rate(app.proposedRate, app.rateType)}</span>${U.badge(app.status === 'Submitted' ? 'New' : app.status)}</div>
         <p class="mt-2 text-sm text-slate-700 wb-clamp-2">“${esc(app.coverMessage)}”</p>
         <div class="mt-3 grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
           ${canShortlist ? btn('Shortlist', { size: 'sm', variant: 'primary', icon: 'star', action: 'shortlist', id: app.id }) : ''}
@@ -170,29 +160,28 @@
         <div class="flex flex-col sm:flex-row gap-4 sm:items-start">
           ${U.avatar(w, 'xl')}
           <div class="flex-1 min-w-0">
-            <h1 class="text-xl sm:text-2xl font-bold tracking-tight">${esc(w.name)}</h1>
+            <h1 class="text-xl font-semibold tracking-tight">${esc(w.name)}</h1>
             <p class="text-sm text-slate-600">${esc(w.title)}</p>
             <div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2">${U.meta('map-pin', w.location)}${U.stars(w.rating, w.reviewCount)}${U.verified(w.verified)}${U.badge(w.availability)}</div>
           </div>
         </div>
         <div class="mt-5 flex flex-col sm:flex-row gap-2">
-          ${btn('Invite to Job', { variant: 'primary', icon: 'user-plus', action: 'invite', id: w.id })}
-          ${btn('Message Worker', { icon: 'message-circle', action: 'msg-worker', id: w.id })}
-          ${btn('Send Offer', { icon: 'file-signature', action: 'offer', id: w.id, data: { job: app ? app.jobId : '' } })}
+          ${app ? '' : btn('Invite to Job', { variant: 'primary', size: 'lg', icon: 'user-plus', action: 'invite', id: w.id })}
+          ${btn('Message', { size: app ? 'md' : 'lg', icon: 'message-circle', action: 'msg-worker', id: w.id })}
         </div>
       </div>
       <div class="mt-5 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
         <div class="space-y-5 min-w-0">${workerSections(w)}</div>
         <aside class="space-y-5 order-first xl:order-none">
-          ${U.section('Details', U.dl([['Hourly rate', U.rate(w.hourlyRate, 'Hourly')], ['Daily rate', U.rate(w.dailyRate, 'Daily')], ['Preferred payment', w.preferredPayment], ['Experience', `${U.plural(w.experienceYears, 'year')} · ${w.experienceLevel}`], ['Completed jobs', String(w.completedJobs)], ['Availability', w.availability]]))}
+          ${U.section('Pay & experience', U.dl([['Per hour', U.rate(w.hourlyRate, 'Hourly')], ['Per day', U.rate(w.dailyRate, 'Daily')], ['Experience', U.plural(w.experienceYears, 'year')], ['Jobs done', String(w.completedJobs)]]))}
           ${apps.length || invites.length || contracts.length ? U.section('With your company', `<ul class="space-y-2">
             ${apps.map((a) => `<li><a class="flex items-center justify-between gap-2 text-sm hover:text-brand-700" href="#/c/jobs/${a.jobId}/applicants"><span class="truncate">Applied · ${esc(S.job(a.jobId).title)}</span>${U.badge(a.status)}</a></li>`).join('')}
             ${invites.map((i) => `<li><a class="flex items-center justify-between gap-2 text-sm hover:text-brand-700" href="#/c/invitations"><span class="truncate">Invited · ${esc(S.job(i.jobId).title)}</span>${U.badge(i.status)}</a></li>`).join('')}
-            ${contracts.map((k) => `<li><a class="flex items-center justify-between gap-2 text-sm hover:text-brand-700" href="#/c/contracts/${k.id}"><span class="truncate">Contract · ${esc(k.title)}</span>${U.badge(k.status)}</a></li>`).join('')}
+            ${contracts.map((k) => `<li><a class="flex items-center justify-between gap-2 text-sm hover:text-brand-700" href="#/c/contracts/${k.id}"><span class="truncate">Hired · ${esc(k.title)}</span>${U.badge(k.status)}</a></li>`).join('')}
           </ul>`) : ''}
         </aside>
       </div>`;
-    return { title: 'Worker Profile', nav: app ? 'applicants' : 'workers', html };
+    return { title: 'Worker', nav: app ? 'jobs' : 'workers', html };
   });
 
   /* ================= Contractor → worker: invite & message ================= */
@@ -207,51 +196,41 @@
     const blocked = (j) => (S.applicationOf(w.id, j.id) ? 'Already applied' : state.invitations.some((i) => i.workerId === w.id && i.jobId === j.id && i.status === 'Pending') ? 'Invitation pending' : '');
     const first = jobs.find((j) => !blocked(j));
     if (!first) return U.toast(`${w.name} has already applied to or been invited to all your active jobs.`, 'info');
-    const data = { jobId: first.id, rate: first.rateMax, message: `Hi ${w.name.split(' ')[0]}, your experience looks like a great fit for this job. Please review the details and apply if you are interested.` };
-    const m = U.modal({ title: 'Invite to Job', size: 'lg', dismissible: false });
-
-    function compose() {
-      m.set({
-        title: 'Invite to Job', subtitle: `${w.name} · ${w.title}`,
-        body: `<form id="invite-form" novalidate class="space-y-4">
-          <fieldset data-field="jobId"><legend class="${c.label}">Job</legend><div class="space-y-2">${jobs.map((j) => { const why = blocked(j); return `<label class="flex items-start gap-3 rounded-xl border p-3 ${why ? 'border-slate-200 bg-slate-50 opacity-70' : 'border-slate-300 cursor-pointer hover:border-brand-400 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/50'}"><input type="radio" name="jobId" value="${j.id}" class="mt-1 accent-brand-600" ${j.id === data.jobId ? 'checked' : ''} ${why ? 'disabled' : ''}><span class="min-w-0"><span class="block text-sm font-bold">${esc(j.title)}</span><span class="block text-xs text-slate-500">${U.payRange(j)} · ${esc(j.location)}${why ? ` · ${why}` : ''}</span></span></label>`; }).join('')}</div><p class="mt-1 text-xs font-medium text-red-600 hidden" data-error="jobId" role="alert"></p></fieldset>
-          ${U.field('rate', 'Rate (USD)', U.input('rate', data.rate, { type: 'number', min: 1, step: 'any' }), { required: true })}
-          ${U.field('message', 'Message', U.textarea('message', data.message, { rows: 4, maxlength: 600 }), { required: true })}
-          <button type="submit" class="hidden">Review</button>
+    const data = { jobId: first.id, rate: first.rateMax, message: `Hi ${w.name.split(' ')[0]}, your experience looks like a good fit for this job. Please take a look and apply if you are interested.` };
+    const open = jobs.filter((j) => !blocked(j));
+    const pick = open.length > 1
+      ? `<fieldset data-field="jobId"><legend class="${c.label}">Which job?</legend><div class="space-y-2">${open.map((j) => `<label class="flex items-start gap-3 rounded-xl border border-slate-300 p-3 cursor-pointer hover:border-brand-400 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50/50"><input type="radio" name="jobId" value="${j.id}" class="mt-1 w-4 h-4 accent-brand-600" ${j.id === data.jobId ? 'checked' : ''}><span class="min-w-0"><span class="block text-sm font-semibold">${esc(j.title)}</span><span class="block text-xs text-slate-500">${U.payRange(j)} · ${esc(j.location.replace(', Texas', ''))}</span></span></label>`).join('')}</div><p class="mt-1 text-xs font-medium text-red-600 hidden" data-error="jobId" role="alert"></p></fieldset>`
+      : `<input type="hidden" name="jobId" value="${first.id}"><div class="rounded-xl bg-slate-50 px-4 py-3"><div class="text-xs font-medium text-slate-500">Job</div><div class="font-semibold">${esc(first.title)}</div><div class="text-sm text-slate-500">${U.payRange(first)}</div></div>`;
+    const m = U.modal({
+      title: `Invite ${w.name.split(' ')[0]} to a job`, subtitle: w.title, size: 'lg', dismissible: false,
+      body: `<form id="invite-form" novalidate class="space-y-4">
+          ${pick}
+          ${U.field('rate', 'Pay you offer ($)', U.input('rate', data.rate, { type: 'number', min: 1, step: 'any' }), { required: true })}
+          ${U.field('message', 'Message', U.textarea('message', data.message, { rows: 3, maxlength: 600 }), { required: true })}
+          <button type="submit" class="hidden">Send</button>
         </form>`,
-        footer: `${btn('Cancel', { data: { close: '1' } })}${btn('Review Invitation', { variant: 'primary', data: { next: '1' } })}`
-      });
-      const form = m.body.querySelector('form');
-      form.addEventListener('change', (e) => { if (e.target.name === 'jobId') form.elements.rate.value = S.job(e.target.value).rateMax; });
-      const next = () => {
-        const v = U.formData(form);
-        const errors = {};
-        if (!v.jobId) errors.jobId = 'Select a job.';
-        if (!(Number(v.rate) > 0)) errors.rate = 'Enter a rate greater than 0.';
-        if (!v.message || v.message.length < 15) errors.message = 'Write a message of at least 15 characters.';
-        Object.assign(data, v);
-        if (U.showErrors(form, errors)) review();
-      };
-      form.addEventListener('submit', (e) => { e.preventDefault(); next(); });
-      m.footer.querySelector('[data-next]').addEventListener('click', next);
-    }
-    function review() {
-      const j = S.job(data.jobId);
-      m.set({
-        title: 'Review invitation', subtitle: w.name,
-        body: `<div class="rounded-xl bg-slate-50 border border-slate-200 p-4">${U.dl([['Worker', w.name], ['Job', j.title], ['Proposed rate', U.rate(data.rate, j.paymentType)], ['Location', j.location]])}</div><h3 class="mt-4 text-xs font-semibold text-slate-500">Message</h3><p class="mt-1 text-sm whitespace-pre-line break-words">${esc(data.message)}</p>`,
-        footer: `${btn('Back', { data: { back: '1' } })}${btn('Send Invitation', { variant: 'primary', icon: 'send', data: { send: '1' } })}`
-      });
-      m.footer.querySelector('[data-back]').addEventListener('click', compose);
-      m.footer.querySelector('[data-send]').addEventListener('click', (e) => U.busy(e.currentTarget, () => {
-        const r = A.sendInvitation(Object.assign({ contractorId: me.id, workerId: w.id }, data));
+      footer: `${btn('Cancel', { data: { close: '1' } })}${btn('Send Invitation', { variant: 'primary', icon: 'send', data: { send: '1' } })}`
+    });
+    const form = m.body.querySelector('form');
+    form.addEventListener('change', (e) => { if (e.target.name === 'jobId') form.elements.rate.value = S.job(e.target.value).rateMax; });
+    const send = (button) => {
+      const v = U.formData(form);
+      const errors = {};
+      if (!v.jobId) errors.jobId = 'Choose a job.';
+      if (!(Number(v.rate) > 0)) errors.rate = 'Enter the pay.';
+      if (!v.message) errors.message = 'Write a short message.';
+      if (!U.showErrors(form, errors)) return;
+      U.busy(button, () => {
+        const r = A.sendInvitation(Object.assign({ contractorId: me.id, workerId: w.id }, v));
         m.close();
         if (!r.ok) return U.toast(r.error, 'error');
         WB.refresh();
         return U.toast('Invitation sent');
-      }));
-    }
-    return compose();
+      });
+    };
+    form.addEventListener('submit', (e) => { e.preventDefault(); send(m.footer.querySelector('[data-send]')); });
+    m.footer.querySelector('[data-send]').addEventListener('click', (e) => send(e.currentTarget));
+    return m;
   });
 
   WB.action('msg-worker', (el) => {
@@ -267,7 +246,7 @@
     const canStart = jobs.length && w.availability !== 'Not available';
     return U.modal({
       title: `Message ${w.name}`,
-      body: `${existing.length ? `<h3 class="${c.label}">Existing conversations</h3><div class="space-y-2 mb-5">${existing.map((v) => `<a href="#/c/messages/${v.id}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:border-brand-400"><span class="text-sm font-semibold">${esc(S.job(v.jobId).title)}</span>${U.badge(S.conversationStatus(v).label)}</a>`).join('')}</div>` : ''}
+      body: `${existing.length ? `<h3 class="${c.label}">Existing conversations</h3><div class="space-y-2 mb-5">${existing.map((v) => `<a href="#/c/messages/${v.id}" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3 hover:border-brand-400"><span class="text-sm font-medium">${esc(S.job(v.jobId).title)}</span>${U.badge(S.conversationStatus(v).label)}</a>`).join('')}</div>` : ''}
         ${canStart ? `<form id="msg-form" novalidate class="space-y-3">${U.field('jobId', existing.length ? 'New conversation' : 'Job', U.select('jobId', jobs.map((j) => [j.id, j.title]), jobs[0].id), { required: true })}${U.field('text', 'Message', U.textarea('text', '', { rows: 3, maxlength: 600 }), { required: true })}<button type="submit" class="hidden">Send</button></form>` : ''}`,
       footer: canStart ? `${btn('Cancel', { data: { close: '1' } })}${btn('Send Message', { variant: 'primary', icon: 'send', data: { send: '1' } })}` : btn('Close', { data: { close: '1' } }),
       onMount(m) {
@@ -296,15 +275,20 @@
   let fPanel = false;
   WB.resetFirmFilters = (q) => { ff = blankF(); ff.q = q || ''; };
 
+  /** Worker-facing company card. The whole card opens the company. */
   function firmCard(f) {
     const href = `#/w/contractors/${f.id}`;
     const open = S.activeJobsOf(f.id).length;
-    return `<article class="${c.card} wb-lift p-4 sm:p-5 flex flex-col cursor-pointer min-w-0" data-href="${href}">
-      <div class="flex items-start gap-3">${U.avatar(f, 'lg')}<div class="min-w-0 flex-1"><div class="flex items-center gap-1.5"><h3 class="font-bold leading-snug truncate"><a href="${href}" class="hover:text-brand-700">${esc(f.company)}</a></h3>${f.verification === 'Verified' ? U.verified(true, true) : ''}</div><p class="text-sm text-slate-500">${esc(f.industry)}</p><div class="mt-1">${U.meta('map-pin', f.location.replace(', Texas', ''))}</div></div></div>
-      <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">${U.stars(f.rating, f.reviewCount)}<span class="text-sm text-slate-600">${f.completedJobs} jobs</span></div>
-      <div class="mt-auto pt-4 flex items-center justify-between gap-3"><span class="text-sm font-semibold text-brand-700">${U.plural(open, 'open job')}</span>${btn('Message', { size: 'sm', icon: 'message-circle', action: 'msg-contractor', id: f.id })}</div>
-    </article>`;
+    return U.card({
+      href, lead: U.avatar(f, 'lg'),
+      title: f.company, titleExtra: f.verification === 'Verified' ? U.verified(true, true) : '',
+      sub: esc(f.industry),
+      price: `<span class="${open ? 'text-brand-700' : 'text-slate-400'}">${U.plural(open, 'open job')}</span>`,
+      note: WB.cityNote(f.location, `${U.stars(f.rating)}<span class="mx-1">·</span>`),
+      actions: btn(open ? 'See Jobs' : 'View Company', { variant: open ? 'soft' : 'secondary', href, cls: 'flex-1' })
+    });
   }
+  WB.cards.firm = firmCard;
 
   function paintFirms() {
     const root = document.getElementById('firm-results');
@@ -319,17 +303,13 @@
       return true;
     }).sort((a, b) => b.rating - a.rating);
     const items = [];
-    if (ff.q) items.push(['q', `Name: ${ff.q}`]);
-    ['location', 'industry'].forEach((k) => { if (ff[k]) items.push([k, ff[k]]); });
+    ['industry'].forEach((k) => { if (ff[k]) items.push([k, ff[k]]); });
     if (ff.rating) items.push(['rating', `${ff.rating}+ rating`]);
     if (ff.jobs) items.push(['jobs', `${ff.jobs}+ jobs`]);
     if (ff.verified) items.push(['verified', 'Verified only']);
     root.innerHTML = `${items.length ? `<div class="mb-3">${WB.chipRow(items, 'firm-chip', 'firm-clear')}</div>` : ''}
-      <p class="text-sm text-slate-500 mb-3" role="status">${U.plural(list.length, 'contractor')}</p>
-      ${list.length ? `<div class="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-3 gap-4" data-stagger>${list.map(firmCard).join('')}</div>` : U.emptyCard('building-2', 'No matching contractors', '', btn('Clear filters', { variant: 'primary', action: 'firm-clear' }))}`;
-    const count = document.getElementById('firm-filter-count');
-    const n = items.filter((i) => i[0] !== 'q').length;
-    if (count) count.textContent = n ? ` (${n})` : '';
+      <p class="text-sm text-slate-500 mb-3" role="status">${U.plural(list.length, 'company', 'companies')}</p>
+      ${list.length ? `<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" data-stagger>${list.map(firmCard).join('')}</div>` : U.emptyCard('building-2', 'No matching contractors', '', btn('Clear filters', { variant: 'primary', action: 'firm-clear' }))}`;
     U.icons();
   }
   WB.action('firm-chip', (el) => { const k = el.dataset.id; ff[k] = k === 'verified' ? false : ''; WB.refresh(); });
@@ -338,30 +318,29 @@
 
   WB.page('w/contractors', () => {
     const f = ff;
+    const extra = ['industry', 'rating', 'jobs'].filter((k) => f[k] !== '').length + (f.verified ? 1 : 0);
     const html = `
-      ${U.pageHeader('Find Contractors')}
-      <form id="firm-search" role="search" class="${c.card} p-3 sm:p-4 flex gap-3">
-        <div class="relative flex-1"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">${icon('search')}</span><input type="search" name="q" value="${esc(f.q)}" class="${c.input} !pl-9 !min-h-[44px]" placeholder="Search by company name" aria-label="Search by company name" autocomplete="off"></div>
-        ${filterToggle('firm-filters', 'firm-filter-panel', fPanel, 'firm-filter-count')}
+      ${U.pageHeader('Companies')}
+      <form id="firm-search" role="search" class="${c.card} p-3 sm:p-4 grid grid-cols-2 md:flex gap-2 sm:gap-3">
+        <div class="relative col-span-2 md:flex-1"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">${icon('search')}</span><input type="search" name="q" value="${esc(f.q)}" class="${c.input} !pl-9 !min-h-[44px]" placeholder="Search by company name" aria-label="Search by company name" autocomplete="off"></div>
+        <div class="md:w-48">${U.select('location', K.LOCATIONS, f.location, { placeholder: 'Any city', label: 'City', id: 'firm-location' })}</div>
+        ${filterToggle('firm-filters', 'firm-filter-panel', fPanel, extra)}
       </form>
-      <div class="mt-4 grid grid-cols-1 xl:grid-cols-[260px_minmax(0,1fr)] gap-5 items-start">
-        <form id="firm-filter-panel" class="${fPanel ? '' : 'hidden'} xl:block ${c.card} p-4" aria-label="Contractor filters">
-          <div class="flex items-center justify-between mb-3"><h2 class="text-sm font-bold">Filters</h2><button type="button" data-action="firm-clear" class="${c.link} !text-xs">Clear</button></div>
-          <div class="grid sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-1 gap-3">
-            ${U.field('location', 'Location', U.select('location', K.LOCATIONS, f.location, { placeholder: 'Any location' }))}
-            ${U.field('industry', 'Industry', U.select('industry', [...new Set(state.contractors.map((x) => x.industry))].sort(), f.industry, { placeholder: 'All industries' }))}
-            ${U.field('rating', 'Rating', U.select('rating', [['4.0', '4.0 and up'], ['4.5', '4.5 and up'], ['4.7', '4.7 and up']], f.rating, { placeholder: 'Any rating' }))}
-            ${U.field('jobs', 'Completed jobs', U.select('jobs', [['50', '50 or more'], ['100', '100 or more'], ['200', '200 or more']], f.jobs, { placeholder: 'Any number' }))}
-            <label class="flex items-center gap-2 text-sm font-medium text-slate-700 min-h-[40px]"><input type="checkbox" name="verified" class="w-4 h-4 accent-brand-600" ${f.verified ? 'checked' : ''}> Verified only</label>
-          </div>
-        </form>
-        <div id="firm-results" class="min-w-0"></div>
-      </div>`;
+      <form id="firm-filter-panel" class="${fPanel ? '' : 'hidden'} mt-3 ${c.card} p-4" aria-label="More filters">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          ${U.field('industry', 'Trade', U.select('industry', [...new Set(state.contractors.map((x) => x.industry))].sort(), f.industry, { placeholder: 'Any trade' }))}
+          ${U.field('rating', 'Rating', U.select('rating', [['4.0', '4.0 and up'], ['4.5', '4.5 and up'], ['4.7', '4.7 and up']], f.rating, { placeholder: 'Any rating' }))}
+          ${U.field('jobs', 'Jobs done', U.select('jobs', [['50', '50 or more'], ['100', '100 or more'], ['200', '200 or more']], f.jobs, { placeholder: 'Any number' }))}
+          <label class="flex items-center gap-2 text-sm font-medium text-slate-700 min-h-[40px] sm:mt-6"><input type="checkbox" name="verified" class="w-5 h-5 accent-brand-600" ${f.verified ? 'checked' : ''}> Verified only</label>
+        </div>
+      </form>
+      <div id="firm-results" class="mt-4 min-w-0"></div>`;
     return {
-      title: 'Find Contractors', nav: 'contractors', html,
+      title: 'Companies', nav: 'contractors', html,
       mount(root) {
         wireDiscovery(root, ['#firm-search', '#firm-filter-panel'], ([search, panel]) => {
-          ff = Object.assign(blankF(), U.formData(panel), { q: U.formData(search).q, verified: panel.elements.verified.checked });
+          const a = U.formData(search);
+          ff = Object.assign(blankF(), U.formData(panel), { q: a.q, location: a.location, verified: panel.elements.verified.checked });
         }, paintFirms);
       }
     };
@@ -369,76 +348,66 @@
 
   function firmSections(f) {
     const jobs = S.activeJobsOf(f.id);
+    const role = state.session.role === 'worker' ? 'w' : 'c';
     return `
-      ${U.section('About', `<p class="text-sm leading-6 text-slate-700 whitespace-pre-line">${esc(f.overview || f.description)}</p>`)}
-      ${U.section('Open jobs', jobs.length ? `<ul class="divide-y divide-slate-100">${jobs.map((j) => `<li class="py-3 flex flex-col sm:flex-row sm:items-center gap-2"><div class="flex-1 min-w-0"><div class="text-sm font-bold">${esc(j.title)}</div><div class="text-xs text-slate-500">${U.payRange(j)} · ${esc(j.location)} · ${esc(j.jobType)}</div></div>${btn('View Job', { size: 'sm', href: `#/${state.session.role === 'worker' ? 'w' : 'c'}/jobs/${j.id}` })}</li>`).join('')}</ul>` : '<p class="text-sm text-slate-500">No open jobs right now.</p>')}
-      ${U.section('Past projects', f.pastProjects.length ? `<div class="grid sm:grid-cols-2 gap-3">${f.pastProjects.map((p) => `<div class="rounded-xl border border-slate-200 p-4"><div class="text-xs font-semibold text-slate-500">${esc(p.year)}</div><div class="mt-1 text-sm font-bold">${esc(p.title)}</div><p class="mt-1 text-sm text-slate-600">${esc(p.summary)}</p></div>`).join('')}</div>` : '<p class="text-sm text-slate-500">No past projects listed.</p>')}
-      ${U.section('Reviews', reviews(f.reviews))}`;
+      ${U.section(`Open jobs (${jobs.length})`, jobs.length ? `<ul class="divide-y divide-slate-100">${jobs.map((j) => `<li><a href="#/${role}/jobs/${j.id}" class="py-3 flex items-center gap-3 group">${U.jobIcon(j.category)}<div class="flex-1 min-w-0"><div class="text-sm font-semibold group-hover:text-brand-700">${esc(j.title)}</div><div class="text-xs text-slate-500">${U.payRange(j)} · ${esc(j.location.replace(', Texas', ''))}</div></div>${icon('chevron-right', 'w-4 h-4 text-slate-300')}</a></li>`).join('')}</ul>` : '<p class="text-sm text-slate-500">No open jobs right now.</p>', { bodyCls: 'px-4 sm:px-5 pb-2' })}
+      ${f.overview || f.description ? U.section('About', `<p class="text-sm leading-6 text-slate-700 whitespace-pre-line">${esc(f.overview || f.description)}</p>`) : ''}
+      ${f.reviews && f.reviews.length ? U.section(`Reviews (${f.reviews.length})`, reviews(f.reviews)) : ''}
+      ${f.pastProjects && f.pastProjects.length ? U.section('Past projects', `<div class="grid sm:grid-cols-2 gap-3">${f.pastProjects.map((pr) => `<div class="rounded-xl border border-slate-200 p-4"><div class="text-xs font-medium text-slate-500">${esc(pr.year)}</div><div class="mt-1 text-sm font-semibold">${esc(pr.title)}</div><p class="mt-1 text-sm text-slate-600">${esc(pr.summary)}</p></div>`).join('')}</div>`) : ''}`;
   }
   WB.firmSections = firmSections;
 
   WB.page('w/contractors/:id', ({ id }) => {
     const f = S.contractor(id);
-    if (!f) return WB.notFound('That contractor was not found.', '#/w/contractors', 'Back to Find Contractors');
+    if (!f) return WB.notFound('That company was not found.', '#/w/contractors', 'Back to Companies');
     const html = `
-      ${U.back('#/w/contractors', 'Back to Find Contractors')}
+      ${U.back('#/w/contractors', 'Back to Companies')}
       <div class="${c.card} p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row gap-4">${U.avatar(f, 'xl')}<div class="min-w-0 flex-1"><h1 class="text-xl sm:text-2xl font-bold tracking-tight">${esc(f.company)}</h1><p class="text-sm text-slate-600">${esc(f.description)}</p><div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">${U.meta('map-pin', f.location)}${U.stars(f.rating, f.reviewCount)}${U.badge(f.verification)}</div></div></div>
+        <div class="flex flex-col sm:flex-row gap-4">${U.avatar(f, 'xl')}<div class="min-w-0 flex-1"><h1 class="text-xl font-semibold tracking-tight">${esc(f.company)}</h1><p class="text-sm text-slate-600">${esc(f.description)}</p><div class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">${U.meta('map-pin', f.location)}${U.stars(f.rating, f.reviewCount)}${U.badge(f.verification)}</div></div></div>
         <div class="mt-5 flex flex-col sm:flex-row gap-2">${btn('Message', { variant: 'primary', icon: 'message-circle', action: 'msg-contractor', id: f.id })}${f.website ? `<a href="${esc(f.website)}" target="_blank" rel="noopener" class="${U.BTN.base} ${U.BTN.secondary} ${U.BTN.md}">${icon('external-link')}<span>Website</span></a>` : ''}</div>
       </div>
       <div class="mt-5 grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
         <div class="space-y-5 min-w-0">${firmSections(f)}</div>
-        <aside class="order-first xl:order-none">${U.section('Company details', U.dl([['Industry', f.industry], ['Company size', f.size], ['Location', f.location], ['Contact', f.contactName], ['Completed jobs', String(f.completedJobs)], ['Rating', `${f.rating.toFixed(1)} of 5`]]))}</aside>
+        <aside class="order-first xl:order-none">${U.section('Details', U.dl([['Trade', f.industry], ['City', f.location.replace(', Texas', '')], ['Contact', f.contactName], ['Jobs done', String(f.completedJobs)]]))}</aside>
       </div>`;
-    return { title: 'Contractor Profile', nav: 'contractors', html };
+    return { title: 'Company', nav: 'contractors', html };
   });
 
   /* ================= Invitations ================= */
-  const INV_TABS = ['All', 'Pending', 'Accepted', 'Declined', 'Withdrawn'];
-
   function invitationTile(i, w) {
     const j = S.job(i.jobId); const other = w ? S.contractor(i.contractorId) : S.worker(i.workerId);
     const app = S.applicationOf(i.workerId, i.jobId);
     const jobHref = `#/${w ? 'w' : 'c'}/jobs/${j.id}`;
-    const appHref = app && (w ? `#/w/applications/${app.id}` : `#/c/jobs/${j.id}/applicants`);
-    const open = i.status === 'Pending' || i.status === 'Accepted';
     const pending = i.status === 'Pending';
-    let main;
-    if (pending && w) main = `${btn('Decline', { size: 'sm', action: 'inv-decline', id: i.id, cls: 'flex-1' })}${btn('Accept', { size: 'sm', variant: 'primary', icon: 'check', action: 'inv-accept', id: i.id, cls: 'flex-1' })}`;
-    else if (app && i.status === 'Accepted') main = btn('View Application', { size: 'sm', variant: 'soft', href: appHref, cls: 'flex-1' });
-    else main = btn('View Job', { size: 'sm', href: jobHref, cls: 'flex-1' });
-    const jobInMain = !(pending && w) && !(app && i.status === 'Accepted');
-    const chat = open ? btn('', { size: 'sm', icon: 'message-circle', action: 'inv-message', id: i.id, label: `Message ${w ? other.company : other.name}`, title: 'Message', cls: '!px-0 w-[34px]' }) : '';
-    const more = U.menu(`inv-${i.id}`, 'More actions', [
-      !jobInMain && { label: 'View Job', icon: 'briefcase', href: jobHref },
-      app && i.status !== 'Accepted' && { label: 'View Application', icon: 'file-text', href: appHref },
-      !w && pending && { label: 'Withdraw', icon: 'undo-2', action: 'inv-withdraw', id: i.id, danger: true }
-    ]);
-    return U.tile(`
-      <div class="flex items-start justify-between gap-3">${U.avatar(other, 'lg')}${U.badge(i.status)}</div>
-      <h2 class="mt-3 font-bold truncate"><a class="hover:text-brand-700" href="#/${w ? `w/contractors/${other.id}` : `c/workers/${other.id}`}">${esc(w ? other.company : other.name)}</a></h2>
-      <p class="text-xs text-slate-500">${U.ago(i.createdAt)}</p>
-      <a href="${jobHref}" class="mt-3 block text-sm font-semibold leading-snug wb-clamp-2 min-h-[2.5rem] hover:text-brand-700">${esc(j.title)}</a>
-      <div class="mt-2 flex items-center justify-between gap-3"><span class="text-lg font-bold">${U.rate(i.rate, j.paymentType)}</span>${U.meta('map-pin', j.location.replace(', Texas', ''))}</div>
-      <div class="mt-3">${U.quote(i.message)}</div>
-      ${U.tileFoot(`${main}${chat}${more}`)}`);
+    let actions;
+    if (pending && w) actions = `${btn('No Thanks', { action: 'inv-decline', id: i.id, cls: 'flex-1' })}${btn('Apply', { variant: 'soft', icon: 'check', action: 'inv-accept', id: i.id, cls: 'flex-1' })}`;
+    else if (pending) actions = `${btn('Message', { variant: 'soft', icon: 'message-circle', action: 'inv-message', id: i.id, cls: 'flex-1' })}${btn('Cancel', { variant: 'ghost', action: 'inv-withdraw', id: i.id })}`;
+    else if (app) actions = btn(w ? 'View Application' : 'See Applicant', { variant: 'soft', href: w ? `#/w/applications/${app.id}` : `#/c/workers/${i.workerId}?app=${app.id}`, cls: 'flex-1' });
+    else actions = btn('View Job', { href: jobHref, cls: 'flex-1' });
+    return U.card({
+      href: w ? jobHref : `#/c/workers/${other.id}`,
+      lead: U.avatar(other, 'md'),
+      title: w ? j.title : other.name,
+      sub: esc(w ? other.company : j.title),
+      corner: U.badge(i.status),
+      price: U.rate(i.rate, j.paymentType),
+      note: WB.cityNote(j.location),
+      actions
+    });
   }
 
-  function invitationsPage(role, query) {
+  function invitationsPage(role) {
     const me = S.me();
     const w = role === 'worker';
     const all = state.invitations.filter((i) => (w ? i.workerId : i.contractorId) === me.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const tabKeys = w ? INV_TABS.slice(0, 4).concat(all.some((i) => i.status === 'Withdrawn') ? ['Withdrawn'] : []) : INV_TABS;
-    const tab = tabKeys.includes(query.tab) ? query.tab : 'All';
-    const list = tab === 'All' ? all : all.filter((i) => i.status === tab);
-    const base = `#/${w ? 'w' : 'c'}/invitations`;
+    const tile = (i) => invitationTile(i, w);
     return `
-      ${U.pageHeader('Invitations')}
-      ${U.toolbar(U.tabs(tabKeys.map((t) => ({ key: t, count: t === 'All' ? all.length : all.filter((i) => i.status === t).length })), tab, base, true), w ? '' : btn('Find Workers', { variant: 'primary', icon: 'search', href: '#/c/workers' }))}
-      ${list.length ? U.grid(list.map((i) => invitationTile(i, w))) : U.emptyCard('mail', tab === 'All' ? 'No invitations yet' : 'Nothing here yet', '', btn(w ? 'Update Profile' : 'Find Workers', { variant: 'primary', href: w ? '#/w/profile' : '#/c/workers' }))}`;
+      ${U.pageHeader(w ? 'My Jobs' : 'My Workers')}
+      ${WB.hub(w ? 'worker' : 'hired', 'invited')}
+      ${U.cardList(all.filter((i) => i.status === 'Pending').map(tile), all.filter((i) => i.status !== 'Pending').map(tile), 'Older invitations', U.emptyCard('mail', w ? 'No new invitations' : 'No invitations waiting', '', btn(w ? 'Find Jobs' : 'Find Workers', { variant: 'primary', href: w ? '#/w/jobs' : '#/c/workers' })))}`;
   }
-  WB.page('w/invitations', (p, query) => ({ title: 'Invitations', nav: 'invitations', html: invitationsPage('worker', query) }));
-  WB.page('c/invitations', (p, query) => ({ title: 'Invitations', nav: 'invitations', html: invitationsPage('contractor', query) }));
+  WB.page('w/invitations', () => ({ title: 'My Jobs', nav: 'contracts', html: invitationsPage('worker') }));
+  WB.page('c/invitations', () => ({ title: 'My Workers', nav: 'contracts', html: invitationsPage('contractor') }));
 
   WB.action('inv-accept', (el) => {
     const i = S.invitation(el.dataset.id);
@@ -449,7 +418,7 @@
   });
   WB.action('inv-decline', (el) => {
     const i = S.invitation(el.dataset.id);
-    U.confirm({ title: 'Decline this invitation?', message: S.job(i.jobId).title, confirmLabel: 'Decline Invitation', danger: true, onConfirm: () => { const r = A.declineInvitation(i.id); WB.refresh(); U.toast(r.ok ? 'Invitation declined' : r.error, r.ok ? 'info' : 'error'); } });
+    U.confirm({ title: 'Not interested?', message: S.job(i.jobId).title, confirmLabel: 'No Thanks', cancelLabel: 'Keep', danger: true, onConfirm: () => { const r = A.declineInvitation(i.id); WB.refresh(); U.toast(r.ok ? 'Invitation declined' : r.error, r.ok ? 'info' : 'error'); } });
   });
   WB.action('inv-withdraw', (el) => {
     const i = S.invitation(el.dataset.id);

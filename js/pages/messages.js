@@ -44,11 +44,11 @@
   function primaryAction(v, o) {
     const { job, app, contract } = links(v);
     if (side() === 'worker') {
-      if (contract) return btn(contract.status === 'Offer Sent' ? 'View Offer' : 'View Contract', Object.assign({ variant: contract.status === 'Offer Sent' ? 'primary' : 'secondary', href: `#/w/contracts/${contract.id}` }, o));
+      if (contract) return btn(contract.status === 'Offer Sent' ? 'View Offer' : 'View Work', Object.assign({ variant: contract.status === 'Offer Sent' ? 'soft' : 'secondary', href: `#/w/contracts/${contract.id}` }, o));
       if (app) return btn('View Application', Object.assign({ href: `#/w/applications/${app.id}` }, o));
-      return job.status === 'Active' ? btn('Apply', Object.assign({ variant: 'primary', action: 'apply', id: job.id }, o)) : '';
+      return job.status === 'Active' ? btn('Apply', Object.assign({ variant: 'soft', action: 'apply', id: job.id }, o)) : '';
     }
-    return app && app.status === 'Declined' ? '' : WB.offerButton(v.workerId, v.jobId, o);
+    return app && app.status === 'Declined' ? '' : WB.offerButton(v.workerId, v.jobId, Object.assign({ variant: 'soft' }, o));
   }
 
   /* ---------- inbox ---------- */
@@ -66,8 +66,8 @@
       return `<li><a href="#/${prefix()}/messages/${v.id}" ${on ? 'aria-current="true"' : ''} class="flex items-center gap-3 rounded-xl px-3 py-3 transition-colors ${on ? 'bg-brand-50' : 'hover:bg-slate-50'}">
         ${U.avatar(o, 'md')}
         <span class="min-w-0 flex-1">
-          <span class="flex items-baseline justify-between gap-2"><span class="text-sm truncate ${unread ? 'font-bold' : 'font-semibold'}">${esc(nameOf(o))}</span><span class="text-[11px] shrink-0 ${unread ? 'font-semibold text-brand-700' : 'text-slate-400'}">${stamp(S.lastActivity(v))}</span></span>
-          <span class="flex items-center gap-2 mt-1"><span class="text-[13px] truncate flex-1 ${unread ? 'text-ink font-medium' : 'text-slate-500'}">${repeats(v) ? `<span class="text-brand-700">${esc(S.job(v.jobId).category)} · </span>` : ''}${esc(preview)}</span>${unread ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center">${unread}<span class="sr-only"> unread</span></span>` : ''}</span>
+          <span class="flex items-baseline justify-between gap-2"><span class="text-sm truncate ${unread ? 'font-semibold' : 'font-medium'}">${esc(nameOf(o))}</span><span class="text-[11px] shrink-0 ${unread ? 'font-medium text-brand-700' : 'text-slate-400'}">${stamp(S.lastActivity(v))}</span></span>
+          <span class="flex items-center gap-2 mt-1"><span class="text-[13px] truncate flex-1 ${unread ? 'text-ink font-medium' : 'text-slate-500'}">${repeats(v) ? `<span class="text-brand-700">${esc(S.job(v.jobId).category)} · </span>` : ''}${esc(preview)}</span>${unread ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-brand-600 text-white text-[10px] font-semibold flex items-center justify-center">${unread}<span class="sr-only"> unread</span></span>` : ''}</span>
         </span>
       </a></li>`;
     }).join('')}</ul>`;
@@ -104,18 +104,18 @@
     const o = otherOf(v);
     const isW = side() === 'worker';
     const profile = `#/${isW ? `w/contractors/${o.id}` : `c/workers/${o.id}${app ? `?app=${app.id}` : ''}`}`;
-    const row = (label, value) => `<div class="flex items-center justify-between gap-3 py-3"><dt class="text-sm text-slate-500">${label}</dt><dd class="text-sm font-semibold text-right">${value}</dd></div>`;
+    const row = (label, value) => `<div class="flex items-center justify-between gap-3 py-3"><dt class="text-sm text-slate-500">${label}</dt><dd class="text-sm font-medium text-right">${value}</dd></div>`;
     const canShortlist = !isW && app && ['Submitted', 'Under Review'].includes(app.status);
     return `
       <div class="flex flex-col items-center text-center pb-5 border-b border-slate-100">
         ${U.avatar(o, 'xl')}
-        <div class="mt-3 font-bold">${esc(nameOf(o))}</div>
+        <div class="mt-3 font-semibold">${esc(nameOf(o))}</div>
         <div class="text-sm text-slate-500">${esc(isW ? o.industry : o.title)}</div>
         <div class="mt-2">${U.stars(o.rating, o.reviewCount)}</div>
         <a href="${profile}" class="${c.link} mt-3">View profile</a>
       </div>
       <div class="py-4 border-b border-slate-100">
-        <a href="#/${prefix()}/jobs/${job.id}" class="block text-sm font-bold hover:text-brand-700">${esc(job.title)}</a>
+        <a href="#/${prefix()}/jobs/${job.id}" class="block text-sm font-semibold hover:text-brand-700">${esc(job.title)}</a>
         <div class="mt-1 text-sm text-slate-500">${U.payRange(job)}</div>
       </div>
       <dl class="divide-y divide-slate-100">
@@ -157,7 +157,7 @@
           <header class="flex items-center gap-3 h-[68px] shrink-0 px-3 sm:px-5 border-b border-slate-200">
             <a href="#/${prefix()}/messages" class="md:hidden ${headBtn} -ml-1" aria-label="Back to conversations">${icon('arrow-left', 'w-5 h-5')}</a>
             ${U.avatar(o, 'sm')}
-            <div class="min-w-0 flex-1"><h2 class="text-[15px] font-bold leading-tight truncate">${esc(nameOf(o))}</h2><a href="#/${prefix()}/jobs/${v.jobId}" class="block text-xs text-slate-500 truncate hover:text-brand-700">${esc(S.job(v.jobId).title)}</a></div>
+            <div class="min-w-0 flex-1"><h2 class="text-[15px] font-semibold leading-tight truncate">${esc(nameOf(o))}</h2><a href="#/${prefix()}/jobs/${v.jobId}" class="block text-xs text-slate-500 truncate hover:text-brand-700">${esc(S.job(v.jobId).title)}</a></div>
             ${open ? '' : `<span class="hidden lg:block">${U.badge(status.label)}</span>
             <span class="hidden sm:flex">${primaryAction(v, { size: 'sm' })}</span>`}
             <button type="button" data-action="convo-details" data-id="${v.id}" class="${headBtn} ${open ? '!bg-brand-50 !text-brand-700' : ''}" aria-label="Conversation details" aria-pressed="${!!open}" title="Details">${icon('info', 'w-5 h-5')}</button>

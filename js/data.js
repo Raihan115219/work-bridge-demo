@@ -327,9 +327,9 @@
         id: 'k1', title: 'Panel Upgrade & EV Charger Install', workerId: 'w1', contractorId: 'c2', jobId: 'j8', applicationId: 'a8', status: 'Active', paymentType: 'Fixed price', rate: 1500, startDate: day(-10), endDate: day(9),
         description: 'Panel upgrade and installation of four Level 2 EV chargers at the Plano office park.', scope: 'Replace the distribution panel, run conduit to four parking stalls, mount and commission chargers.', deliverables: ['Upgraded panel with labelled directory', 'Four commissioned chargers', 'Photo record of terminations'], terms: 'Materials supplied by Lone Star Electric. Milestones approved within two business days.',
         milestones: [
-          ms('m1', 'Project Started', 'Site walk, material check and panel shutdown plan.', day(-8), 300, 'Approved', { approvedAt: thisMonth(6), submission: { note: 'Walk-through done and shutdown window confirmed with the tenant.', link: '', at: thisMonth(6) } }),
-          ms('m2', 'First Deliverable', 'Panel replaced and conduit run to all stalls.', day(2), 700),
-          ms('m3', 'Final Deliverable', 'Chargers mounted, tested and documented.', day(9), 500)
+          ms('m1', 'Start', 'Site walk, material check and panel shutdown plan.', day(-8), 300, 'Approved', { approvedAt: thisMonth(6), submission: { note: 'Walk-through done and shutdown window confirmed with the tenant.', link: '', at: thisMonth(6) } }),
+          ms('m2', 'Half done', 'Panel replaced and conduit run to all stalls.', day(2), 700),
+          ms('m3', 'All done', 'Chargers mounted, tested and documented.', day(9), 500)
         ],
         createdAt: iso(14), updatedAt: iso(6), history: [{ at: iso(14), text: 'Offer sent by Lone Star Electric Co.' }, { at: iso(13), text: 'Offer accepted — contract started' }]
       },
@@ -343,9 +343,9 @@
         id: 'k3', title: 'Rooftop & Exterior Lighting Replacement', workerId: 'w1', contractorId: 'c1', jobId: 'j6', applicationId: 'a7', status: 'Completed', paymentType: 'Fixed price', rate: 2200, startDate: day(-34), endDate: day(-12),
         description: 'LED replacement of rooftop and exterior luminaires.', scope: 'Remove failed fixtures, install LED equivalents and verify photocell control.', deliverables: ['All fixtures replaced', 'Control test report'], terms: 'Lift rental provided by BuildRight.',
         milestones: [
-          ms('m1', 'Project Started', 'Fixture survey and delivery check.', day(-32), 440, 'Approved', { approvedAt: iso(32) }),
-          ms('m2', 'First Deliverable', 'Rooftop fixtures replaced.', day(-22), 880, 'Approved', { approvedAt: thisMonth(18) }),
-          ms('m3', 'Final Deliverable', 'Exterior fixtures and control testing.', day(-12), 880, 'Approved', { approvedAt: thisMonth(12) })
+          ms('m1', 'Start', 'Fixture survey and delivery check.', day(-32), 440, 'Approved', { approvedAt: iso(32) }),
+          ms('m2', 'Half done', 'Rooftop fixtures replaced.', day(-22), 880, 'Approved', { approvedAt: thisMonth(18) }),
+          ms('m3', 'All done', 'Exterior fixtures and control testing.', day(-12), 880, 'Approved', { approvedAt: thisMonth(12) })
         ],
         createdAt: iso(40), updatedAt: iso(12), completedAt: iso(12), history: [{ at: iso(40), text: 'Offer sent by BuildRight Services' }, { at: iso(38), text: 'Offer accepted — contract started' }, { at: iso(12), text: 'Contract marked completed' }]
       },
@@ -361,7 +361,7 @@
       {
         id: 'k5', title: 'Two-Floor Interior Repaint', workerId: 'w2', contractorId: 'c1', jobId: 'j2', applicationId: 'a11', status: 'Draft', paymentType: 'Fixed price', rate: 3900, startDate: day(14), endDate: day(35),
         description: 'After-hours repaint of two occupied office floors.', scope: 'Surface prep, priming and two finish coats for walls and frames.', deliverables: ['Both floors painted', 'Daily clean handover'], terms: 'Paint supplied by BuildRight.',
-        milestones: [ms('m1', 'Project Started', 'Mockup wall and prep.', day(16), 900), ms('m2', 'First Deliverable', 'Floor one complete.', day(25), 1500), ms('m3', 'Final Deliverable', 'Floor two and touch-ups.', day(35), 1500)],
+        milestones: [ms('m1', 'Start', 'Mockup wall and prep.', day(16), 900), ms('m2', 'Half done', 'Floor one complete.', day(25), 1500), ms('m3', 'All done', 'Floor two and touch-ups.', day(35), 1500)],
         createdAt: iso(0, 7, 45), updatedAt: iso(0, 7, 45), history: [{ at: iso(0, 7, 45), text: 'Draft created' }]
       }
     ];
@@ -422,7 +422,7 @@
       note('worker', 'w1', 'offer', 'Offer received', 'BuildRight Services sent you an offer for Drywall & Finish Carpentry.', '#/w/contracts/k2', hoursAgo(26)),
       note('worker', 'w1', 'message', 'New message from Northline HVAC', 'Would $28 per hour work for the first two weeks?', '#/w/messages/v2', iso(1, 15, 30)),
       note('worker', 'w1', 'application', 'Application under review', 'Trinity Property Care is reviewing your application.', '#/w/applications/a2', iso(3), true),
-      note('worker', 'w1', 'revision', 'Milestone approved', 'Project Started was approved on Panel Upgrade & EV Charger Install.', '#/w/contracts/k1', iso(6), true),
+      note('worker', 'w1', 'revision', 'Work approved', 'Start was approved on Panel Upgrade & EV Charger Install.', '#/w/contracts/k1', iso(6), true),
       note('worker', 'w1', 'completed', 'Contract completed', 'Rooftop & Exterior Lighting Replacement is complete.', '#/w/contracts/k3', iso(12), true),
       note('contractor', 'c1', 'work', 'Work submitted', 'Victor Alvarez submitted “Week one cleanup” for review.', '#/c/contracts/k4', hoursAgo(2)),
       note('contractor', 'c1', 'application', 'New job application', 'Hannah Kim applied to Electrical Technician — Retail Retrofit.', '#/c/jobs/j1/applicants', hoursAgo(3)),

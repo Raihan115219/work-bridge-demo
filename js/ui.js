@@ -13,9 +13,12 @@
 
   /* ---------- formatting ---------- */
   const money = (n) => `$${Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
-  const unit = { Hourly: '/hr', Daily: '/day', 'Fixed price': ' fixed' };
-  const rate = (value, type) => `${money(value)}${unit[type] || ''}`;
-  const payRange = (job) => (Number(job.rateMin) === Number(job.rateMax) ? rate(job.rateMax, job.paymentType) : `${money(job.rateMin)}–${money(job.rateMax)}${unit[job.paymentType] || ''}`);
+  /* Pay units are written in Hindi directly, so every card reads the same
+     ("$34/घंटा") instead of whatever wording Google Translate picks each time. */
+  const UNITS = { en: { Hourly: '/hr', Daily: '/day', 'Fixed price': ' fixed' }, hi: { Hourly: '/घंटा', Daily: '/दिन', 'Fixed price': ' कुल' } };
+  const unitOf = (type) => (UNITS[WB.i18n && WB.i18n.current() === 'hi' ? 'hi' : 'en'][type] || '');
+  const rate = (value, type) => `${money(value)}${unitOf(type)}`;
+  const payRange = (job) => (Number(job.rateMin) === Number(job.rateMax) ? rate(job.rateMax, job.paymentType) : `${money(job.rateMin)}–${money(job.rateMax)}${unitOf(job.paymentType)}`);
 
   function toDate(v) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d); }
@@ -50,16 +53,16 @@
     card: 'bg-white border border-slate-200 rounded-xl shadow-[0_1px_2px_rgba(16,27,54,0.04)]',
     input: 'block w-full rounded-[10px] border border-slate-300 bg-white px-3 py-2 text-sm text-ink placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 min-h-[40px] disabled:bg-slate-50 disabled:text-slate-500',
     label: 'block text-sm font-medium text-slate-700 mb-1.5',
-    link: 'text-sm font-semibold text-brand-700 hover:text-brand-900 hover:underline underline-offset-2',
+    link: 'text-sm font-medium text-brand-700 hover:text-brand-900 hover:underline underline-offset-2',
     muted: 'text-sm text-slate-500'
   };
 
   const BTN = {
-    base: 'inline-flex items-center justify-center gap-2 rounded-[10px] font-semibold transition active:scale-[0.97] disabled:active:scale-100 disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap',
+    base: 'inline-flex items-center justify-center gap-2 rounded-[10px] font-medium transition active:scale-[0.97] disabled:active:scale-100 disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap',
     primary: 'bg-brand-600 text-white hover:bg-brand-700 border border-brand-600',
     secondary: 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 hover:border-slate-400',
     ghost: 'text-slate-600 border border-transparent hover:bg-slate-100 hover:text-ink',
-    soft: 'bg-brand-50 text-brand-700 border border-brand-100 hover:bg-brand-100',
+    soft: 'bg-brand-50 text-brand-700 border border-brand-200 hover:bg-brand-100 hover:border-brand-300',
     danger: 'bg-red-600 text-white border border-red-600 hover:bg-red-700',
     dangerOutline: 'bg-white text-red-700 border border-red-200 hover:bg-red-50',
     success: 'bg-emerald-50 text-emerald-800 border border-emerald-200',
@@ -89,7 +92,7 @@
     o = o || {};
     const data = {};
     Object.entries(o.data || {}).forEach(([k, v]) => { data[`data-${k}`] = v; });
-    return `<button type="${o.type || 'button'}" class="relative inline-flex items-center justify-center w-10 h-10 rounded-[10px] text-slate-600 hover:bg-slate-100 hover:text-ink ${o.cls || ''}" ${attrs(Object.assign({ 'aria-label': label, title: label, 'data-action': o.action, 'data-id': o.id, 'aria-pressed': o.pressed }, data))}>${icon(name, o.iconCls || 'w-[18px] h-[18px]')}${o.badge ? `<span class="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-red-600 text-white text-[10px] font-bold flex items-center justify-center">${o.badge > 9 ? '9+' : o.badge}</span>` : ''}</button>`;
+    return `<button type="${o.type || 'button'}" class="relative inline-flex items-center justify-center w-10 h-10 rounded-[10px] text-slate-600 hover:bg-slate-100 hover:text-ink ${o.cls || ''}" ${attrs(Object.assign({ 'aria-label': label, title: label, 'data-action': o.action, 'data-id': o.id, 'aria-pressed': o.pressed }, data))}>${icon(name, o.iconCls || 'w-[18px] h-[18px]')}${o.badge ? `<span class="absolute top-1 right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-red-600 text-white text-[10px] font-semibold flex items-center justify-center">${o.badge > 9 ? '9+' : o.badge}</span>` : ''}</button>`;
   }
 
   /* ---------- identity ---------- */
@@ -105,7 +108,7 @@
     const shape = isCompany ? 'rounded-xl' : 'rounded-full';
     const s = SIZES[size || 'md'];
     if (entity.logo) return `<img src="${esc(entity.logo)}" alt="" class="${s} ${shape} object-cover border border-slate-200 shrink-0">`;
-    return `<span class="${s} ${shape} ${COLORS[entity.color] || COLORS.indigo} inline-flex items-center justify-center font-bold shrink-0" aria-hidden="true">${esc(initials(entity.company || entity.name))}</span>`;
+    return `<span class="${s} ${shape} ${COLORS[entity.color] || COLORS.indigo} notranslate inline-flex items-center justify-center font-semibold shrink-0" translate="no" aria-hidden="true">${esc(initials(entity.company || entity.name))}</span>`;
   }
 
   /* ---------- status badges: icon + text, never colour alone ---------- */
@@ -122,14 +125,30 @@
     'Offer pending': ['amber', 'file-text'], 'Active contract': ['green', 'play-circle'], 'Contract completed': ['green', 'badge-check'], 'Changes requested': ['violet', 'message-square-diff'], 'Invitation pending': ['amber', 'mail'], 'Job inquiry': ['gray', 'help-circle'],
     Verified: ['blue', 'badge-check'], 'Pending review': ['amber', 'clock'], 'Not verified': ['gray', 'shield-alert']
   };
+  /* Plain words for statuses. The stored status never changes; only what people read.
+     [worker wording, contractor wording] where the two sides see it differently. */
+  const SAY = {
+    Submitted: ['Sent', 'To check'], 'Under Review': 'Seen', Discussion: 'Talking', 'In Discussion': 'Talking',
+    'Offer Received': 'Offer', 'Offer Sent': ['New offer', 'Offer sent'], 'Changes Requested': 'Changes asked',
+    'Work Submitted': ['Waiting approval', 'Check work'], 'Revision Requested': ['Needs fix', 'Fix asked'],
+    Pending: 'Waiting', Paused: 'Paused', Closed: 'Closed', Active: 'Active',
+    'Available now': 'Available', 'Available next week': 'Next week', 'Limited availability': 'Limited', 'Not available': 'Busy',
+    'Pending review': 'Checking'
+  };
+  function say(status) {
+    const v = SAY[status];
+    if (!v) return status;
+    if (!Array.isArray(v)) return v;
+    return WB.store && WB.store.state.session.role === 'contractor' ? v[1] : v[0];
+  }
   function badge(status, label) {
     const [tone, ic] = STATUS[status] || ['gray', 'circle'];
-    return `<span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${TONES[tone]}">${icon(ic, 'w-3.5 h-3.5')}${esc(label || status)}</span>`;
+    return `<span class="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap ${TONES[tone]}">${icon(ic, 'w-3.5 h-3.5')}${esc(label || say(status))}</span>`;
   }
   const verified = (isVerified, short) => (isVerified
-    ? `<span class="inline-flex items-center gap-1 text-xs font-semibold text-blue-700" title="Verified">${icon('badge-check', 'w-4 h-4')}${short ? '<span class="sr-only">Verified</span>' : 'Verified'}</span>`
+    ? `<span class="inline-flex items-center gap-1 text-xs font-medium text-blue-700" title="Verified">${icon('badge-check', 'w-4 h-4')}${short ? '<span class="sr-only">Verified</span>' : 'Verified'}</span>`
     : `<span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500" title="Not yet verified">${icon('shield-alert', 'w-4 h-4')}${short ? '<span class="sr-only">Not verified</span>' : 'Not verified'}</span>`);
-  const stars = (r, count) => `<span class="inline-flex items-center gap-1 text-sm text-slate-700 whitespace-nowrap"><i data-lucide="star" class="w-4 h-4 text-amber-500 fill-amber-400" aria-hidden="true"></i><span class="font-semibold">${Number(r).toFixed(1)}</span>${count != null ? `<span class="text-slate-500">(${count})</span>` : ''}<span class="sr-only">out of 5 rating</span></span>`;
+  const stars = (r, count) => `<span class="inline-flex items-center gap-1 text-sm text-slate-700 whitespace-nowrap"><i data-lucide="star" class="w-4 h-4 text-amber-500 fill-amber-400" aria-hidden="true"></i><span class="font-medium">${Number(r).toFixed(1)}</span>${count != null ? `<span class="text-slate-500">(${count})</span>` : ''}<span class="sr-only">out of 5 rating</span></span>`;
   const tag = (t) => `<span class="inline-flex items-center rounded-md bg-slate-100 text-slate-700 px-2 py-1 text-xs font-medium">${esc(t)}</span>`;
   const tags = (list, max) => `<div class="flex flex-wrap gap-1.5">${list.slice(0, max || list.length).map(tag).join('')}${max && list.length > max ? `<span class="inline-flex items-center px-1 text-xs text-slate-500">+${list.length - max}</span>` : ''}</div>`;
   const meta = (ic, text) => `<span class="inline-flex items-center gap-1.5 text-sm text-slate-600">${icon(ic, 'w-4 h-4 text-slate-400')}<span>${esc(text)}</span></span>`;
@@ -141,7 +160,7 @@
     const buttons = actions ? `<div class="flex flex-col sm:flex-row gap-2 shrink-0">${actions}</div>` : '';
     if (o && o.show) {
       return `<div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
-        <div class="min-w-0"><h1 class="text-xl sm:text-2xl font-bold tracking-tight">${esc(title)}</h1>${sub ? `<p class="mt-1 text-sm text-slate-500">${esc(sub)}</p>` : ''}</div>${buttons}</div>`;
+        <div class="min-w-0"><h1 class="text-xl font-semibold tracking-tight">${esc(title)}</h1>${sub ? `<p class="mt-1 text-sm text-slate-500">${esc(sub)}</p>` : ''}</div>${buttons}</div>`;
     }
     return `<h1 class="sr-only">${esc(title)}</h1>${buttons ? `<div class="flex sm:justify-end mb-4 [&>div]:w-full sm:[&>div]:w-auto">${buttons}</div>` : ''}`;
   };
@@ -149,7 +168,7 @@
   const section = (title, body, o) => {
     o = o || {};
     return `<section class="${c.card} ${o.cls || ''}">
-      ${title ? `<div class="flex items-center justify-between gap-3 px-4 sm:px-5 pt-4 pb-3"><h2 class="text-base font-bold">${esc(title)}</h2>${o.action || ''}</div>` : ''}
+      ${title ? `<div class="flex items-center justify-between gap-3 px-4 sm:px-5 pt-4 pb-3"><h2 class="text-base font-semibold">${esc(title)}</h2>${o.action || ''}</div>` : ''}
       <div class="${o.bodyCls != null ? o.bodyCls : 'px-4 sm:px-5 pb-4 sm:pb-5'} ${title ? '' : 'pt-4 sm:pt-5'}">${body}</div>
     </section>`;
   };
@@ -157,21 +176,22 @@
   const stat = (label, value, ic, href) => `
     <a href="${href}" class="${c.card} wb-lift p-4 sm:p-5 block">
       <div class="flex items-center justify-between gap-2 min-h-[32px]"><span class="text-[13px] font-medium text-slate-500 leading-snug">${esc(label)}</span><span class="hidden sm:inline-flex w-8 h-8 rounded-lg bg-brand-50 text-brand-600 items-center justify-center shrink-0">${icon(ic)}</span></div>
-      <div class="mt-1 text-2xl sm:text-[28px] font-bold tracking-tight tabular-nums" data-count>${esc(value)}</div>
+      <div class="mt-1 text-2xl font-semibold tracking-tight tabular-nums" data-count>${esc(value)}</div>
     </a>`;
 
   const empty = (ic, title, text, action) => `
     <div class="flex flex-col items-center text-center px-6 py-8">
       <span class="w-11 h-11 rounded-full bg-brand-50 text-brand-600 flex items-center justify-center">${icon(ic, 'w-5 h-5')}</span>
-      <h3 class="mt-3 text-sm font-semibold">${esc(title)}</h3>
+      <h3 class="mt-3 text-sm font-medium">${esc(title)}</h3>
       ${action ? `<div class="mt-4 flex flex-wrap justify-center gap-2">${action}</div>` : ''}
     </div>`;
   const emptyCard = (...args) => `<div class="${c.card}">${empty(...args)}</div>`;
 
-  /** items: [{key, label, count}] rendered as links: base?tab=key */
+  /** items: [{key, label, count}] rendered as links: base?tab=key.
+      Empty tabs are left out (the first one and the open one always show). */
   const tabs = (items, active, base, flush) => `
     <div class="min-w-0 ${flush ? '' : 'mb-5'}"><nav class="inline-flex max-w-full gap-1 overflow-x-auto wb-noscrollbar rounded-xl border border-slate-200 bg-white p-1 align-top" aria-label="Status filter" data-tabs>
-      ${items.map((t) => { const on = t.key === active; return `<a href="${base}?tab=${encodeURIComponent(t.key)}" ${on ? 'aria-current="page"' : ''} class="shrink-0 inline-flex items-center gap-2 rounded-lg px-3 min-h-[34px] text-[13px] font-semibold transition-colors ${on ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}">${esc(t.label || t.key)}${t.count ? `<span class="rounded-md px-1.5 min-w-[20px] text-center text-[11px] ${on ? 'bg-white/20' : 'bg-slate-100 text-slate-500'}">${t.count}</span>` : ''}</a>`; }).join('')}
+      ${items.filter((t, i) => i === 0 || t.count || t.key === active).map((t) => { const on = t.key === active; return `<a href="${base}?tab=${encodeURIComponent(t.key)}" ${on ? 'aria-current="page"' : ''} class="shrink-0 inline-flex items-center gap-2 rounded-lg px-3 min-h-[34px] text-[13px] font-medium transition-colors ${on ? 'bg-brand-600 text-white' : 'text-slate-600 hover:bg-slate-100 hover:text-ink'}">${esc(t.label || t.key)}${t.count ? `<span class="rounded-md px-1.5 min-w-[20px] text-center text-[11px] ${on ? 'bg-white/20' : 'bg-slate-100 text-slate-500'}">${t.count}</span>` : ''}</a>`; }).join('')}
     </nav></div>`;
 
   /* ---------- card grids ---------- */
@@ -184,11 +204,12 @@
   };
   const tileFoot = (content) => `<div class="mt-auto pt-4"><div class="flex items-center gap-2 border-t border-slate-100 pt-4">${content}</div></div>`;
   /** Up to three headline numbers: [[label, value], ...] */
-  const figures = (list) => `<dl class="grid grid-cols-3 rounded-xl bg-slate-50 divide-x divide-slate-200/70">${list.map(([label, value]) => `<div class="flex flex-col-reverse items-center py-2.5 px-1 min-w-0"><dt class="text-[11px] text-slate-500 truncate">${esc(label)}</dt><dd class="text-base font-bold tabular-nums">${esc(value)}</dd></div>`).join('')}</dl>`;
+  const figures = (list) => `<dl class="grid grid-cols-3 rounded-xl bg-slate-50 divide-x divide-slate-200/70">${list.map(([label, value]) => `<div class="flex flex-col-reverse items-center py-2.5 px-1 min-w-0"><dt class="text-[11px] text-slate-500 truncate">${esc(label)}</dt><dd class="text-base font-semibold tabular-nums">${esc(value)}</dd></div>`).join('')}</dl>`;
   const quote = (text) => `<div class="rounded-xl bg-slate-50 px-3.5 py-3"><p class="h-12 text-sm leading-6 text-slate-700 wb-clamp-2 break-words">${esc(text)}</p></div>`;
   /** Filled segments out of total. */
   const steps = (done, total, label) => `<div class="flex gap-1" role="img" aria-label="${esc(label)}">${Array.from({ length: total }, (_, i) => `<span class="h-1.5 flex-1 rounded-full overflow-hidden bg-slate-100">${i < done ? '<span class="wb-meter block h-full bg-brand-600"></span>' : ''}</span>`).join('')}</div>`;
   const CATEGORY_ICON = { Construction: 'hard-hat', 'Electrical Work': 'zap', Plumbing: 'wrench', Cleaning: 'sparkles', Painting: 'paint-roller', Landscaping: 'trees', Moving: 'truck', 'General Maintenance': 'hammer', Carpentry: 'ruler', HVAC: 'wind', 'Warehouse / Logistics': 'package' };
+  const categoryIcon = (category) => CATEGORY_ICON[category] || 'briefcase';
   const jobIcon = (category) => `<span class="w-11 h-11 rounded-xl bg-brand-50 text-brand-700 flex items-center justify-center shrink-0" title="${esc(category)}">${icon(CATEGORY_ICON[category] || 'briefcase', 'w-5 h-5')}</span>`;
   /** Overflow menu. items: [{label, icon, href | action, id, danger}] */
   function menu(key, label, items) {
@@ -204,11 +225,47 @@
     </div>`;
   }
 
-  const dl = (pairs, cols) => `<dl class="grid ${cols || 'grid-cols-2'} gap-x-4 gap-y-3">${pairs.filter(Boolean).map(([k, v]) => `<div class="min-w-0"><dt class="text-xs font-medium text-slate-500">${esc(k)}</dt><dd class="mt-0.5 text-sm font-semibold break-words">${esc(v)}</dd></div>`).join('')}</dl>`;
+  const dl = (pairs, cols) => `<dl class="grid ${cols || 'grid-cols-2'} gap-x-4 gap-y-3">${pairs.filter(Boolean).map(([k, v]) => `<div class="min-w-0"><dt class="text-xs font-medium text-slate-500">${esc(k)}</dt><dd class="mt-0.5 text-sm font-medium break-words">${esc(v)}</dd></div>`).join('')}</dl>`;
   const bullets = (list) => (list && list.length ? `<ul class="space-y-2">${list.map((t) => `<li class="flex gap-2 text-sm text-slate-700">${icon('check', 'w-4 h-4 mt-0.5 text-brand-600')}<span>${esc(t)}</span></li>`).join('')}</ul>` : '<p class="text-sm text-slate-500">Not specified.</p>');
   const notice = (text, tone, ic) => `<div class="flex gap-2.5 rounded-[10px] border px-3 py-2.5 text-sm ${TONES[tone || 'gray']}">${icon(ic || 'info', 'w-4 h-4 mt-0.5')}<div>${esc(text)}</div></div>`;
-  const back = (href, label) => `<a href="${href}" class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-ink mb-4">${icon('arrow-left')}${esc(label)}</a>`;
+  const back = (href, label) => `<a href="${href}" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-ink mb-4">${icon('arrow-left')}${esc(label)}</a>`;
   const meter = (percent, label) => `<div class="h-2 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${percent}" aria-label="${esc(label)}"><div class="wb-meter h-full bg-brand-600 rounded-full" style="width:${percent}%"></div></div>`;
+
+  /** The one card used for jobs, people, companies, applications and hires.
+      Only what people decide on: who or what, one line under it, the money, one button.
+      o: { href, lead, title, titleExtra, sub, corner, price, note, extra, actions } — sub, note,
+      corner, extra and actions are HTML the caller has already escaped. */
+  const card = (o) => `<article class="${c.card} wb-lift p-4 flex flex-col gap-3 min-w-0 ${o.href ? 'cursor-pointer' : ''} ${o.cls || ''}" ${o.href ? `data-href="${o.href}"` : ''}>
+      <div class="flex items-start gap-3 min-w-0">
+        ${o.lead || ''}
+        <div class="min-w-0 flex-1">
+          <h3 class="flex items-center gap-1.5 text-[15px] font-semibold leading-snug text-ink min-w-0"><span class="wb-clamp-2">${o.href ? `<a href="${o.href}" class="hover:text-brand-700">${esc(o.title)}</a>` : esc(o.title)}</span>${o.titleExtra || ''}</h3>
+          ${o.sub ? `<p class="mt-0.5 text-[13px] text-slate-500 truncate">${o.sub}</p>` : ''}
+        </div>
+        ${o.corner ? `<div class="shrink-0">${o.corner}</div>` : ''}
+      </div>
+      <div class="mt-auto flex items-center justify-between gap-3 min-w-0">
+        ${o.price ? `<span class="text-base font-semibold text-ink whitespace-nowrap ${String(o.price).startsWith('$') ? 'notranslate" translate="no' : ''}">${o.price}</span>` : '<span></span>'}
+        ${o.note ? `<span class="text-[13px] text-slate-500 truncate">${o.note}</span>` : ''}
+      </div>
+      ${o.extra || ''}
+      ${o.actions ? `<div class="flex items-center gap-2">${o.actions}</div>` : ''}
+    </article>`;
+
+  /** Big section switch at the top of a page: [{label, href, icon, count, on}]. */
+  const subnav = (items, extra) => `<div class="flex flex-col sm:flex-row sm:items-center gap-3 mb-5"><nav class="flex-1 min-w-0 flex gap-2 overflow-x-auto wb-noscrollbar -mx-4 px-4 sm:mx-0 sm:px-0 pb-1" aria-label="Sections">${items.map((t) => `<a href="${t.href}" ${t.on ? 'aria-current="page"' : ''} class="shrink-0 inline-flex items-center gap-2 rounded-full border px-4 min-h-[44px] text-sm font-medium transition-colors ${t.on ? 'bg-brand-600 border-brand-600 text-white' : 'bg-white border-slate-300 text-slate-700 hover:border-brand-500'}">${icon(t.icon, 'w-4 h-4')}${esc(t.label)}${t.count ? `<span class="min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-semibold flex items-center justify-center ${t.on ? 'bg-white/25 text-white' : 'bg-brand-600 text-white'}">${t.count}</span>` : ''}</a>`).join('')}</nav>${extra ? `<div class="shrink-0 [&>*]:w-full sm:[&>*]:w-auto">${extra}</div>` : ''}</div>`;
+
+  /** A grid of cards, with the finished or closed ones folded away underneath. */
+  const cardList = (open, folded, foldTitle, emptyHtml) => `${open.length ? grid(open) : emptyHtml}${folded.length ? `<div class="mt-5">${more(`${foldTitle} (${folded.length})`, grid(folded), { cls: 'bg-white', icon: 'archive' })}</div>` : ''}`;
+
+  /** Optional or secondary content, closed until asked for. */
+  const more = (title, body, o) => {
+    o = o || {};
+    return `<details class="group rounded-xl border border-slate-200 ${o.cls || ''}" ${o.open ? 'open' : ''} ${o.id ? `id="${o.id}"` : ''}>
+      <summary class="flex items-center justify-between gap-3 px-4 min-h-[48px] cursor-pointer list-none text-sm font-medium text-slate-700 hover:text-ink">${o.icon ? `<span class="flex items-center gap-2">${icon(o.icon, 'w-4 h-4 text-slate-400')}${esc(title)}</span>` : esc(title)}<span class="text-slate-400 transition-transform group-open:rotate-180">${icon('chevron-down')}</span></summary>
+      <div class="px-4 pb-4 pt-1">${body}</div>
+    </details>`;
+  };
 
   /* ---------- form controls ---------- */
   function field(name, label, control, o) {
@@ -255,7 +312,7 @@
       let value = JSON.parse(store.value || '[]');
       const paint = () => {
         store.value = JSON.stringify(value);
-        list.innerHTML = value.length ? value.map((s, i) => `<span class="inline-flex items-center gap-1 rounded-md bg-brand-50 text-brand-800 border border-brand-100 pl-2 pr-1 py-1 text-xs font-semibold">${esc(s)}<button type="button" data-remove="${i}" class="rounded p-0.5 hover:bg-brand-100" aria-label="Remove ${esc(s)}">${icon('x', 'w-3.5 h-3.5')}</button></span>`).join('') : '<span class="text-xs text-slate-500 py-1">No skills added yet.</span>';
+        list.innerHTML = value.length ? value.map((s, i) => `<span class="inline-flex items-center gap-1 rounded-md bg-brand-50 text-brand-800 border border-brand-100 pl-2 pr-1 py-1 text-xs font-medium">${esc(s)}<button type="button" data-remove="${i}" class="rounded p-0.5 hover:bg-brand-100" aria-label="Remove ${esc(s)}">${icon('x', 'w-3.5 h-3.5')}</button></span>`).join('') : '<span class="text-xs text-slate-500 py-1">No skills added yet.</span>';
         icons();
       };
       const add = () => {
@@ -290,6 +347,8 @@
       const p = form.querySelector(`[data-error="${key}"]`);
       const control = form.querySelector(`#f-${CSS.escape(key)}`) || form.querySelector(`[name="${key}"]`);
       if (p) { p.textContent = errors[key]; p.classList.remove('hidden'); }
+      const fold = (control || p) && (control || p).closest('details');
+      if (fold) fold.open = true;
       if (control) control.setAttribute('aria-invalid', 'true');
       if (i === 0) { const target = control && control.type !== 'hidden' ? control : p; if (target) { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (target.focus) target.focus({ preventScroll: true }); } }
     });
@@ -330,7 +389,7 @@
       <div class="absolute inset-0 bg-slate-900/45 wb-fade" data-backdrop></div>
       <div role="dialog" aria-modal="true" aria-labelledby="${id}-t" tabindex="-1" class="relative w-full ${WIDTH[o.size || 'md']} max-h-[94vh] flex flex-col bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl wb-dialog">
         <div class="flex items-start justify-between gap-3 px-5 pt-4 pb-3 border-b border-slate-100">
-          <div class="min-w-0"><h2 id="${id}-t" class="text-lg font-bold" data-title></h2><p class="text-sm text-slate-500" data-subtitle></p></div>
+          <div class="min-w-0"><h2 id="${id}-t" class="text-base font-semibold" data-title></h2><p class="text-sm text-slate-500" data-subtitle></p></div>
           ${iconBtn('x', 'Close dialog', { cls: '-mr-2 -mt-1', data: { close: '1' } })}
         </div>
         <div class="flex-1 min-h-0 overflow-y-auto wb-scroll px-5 py-4" data-body></div>
@@ -413,10 +472,10 @@
     setTimeout(fn, 450);
   }
 
-  const logo = (compact) => `<span class="inline-flex items-center gap-2.5"><svg viewBox="0 0 32 32" class="w-8 h-8 shrink-0" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:rgb(var(--brand-600))"/><path d="M6 21c3-8 17-8 20 0M11 21v-5M16 21v-6M21 21v-5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>${compact ? '<span class="sr-only">WorkBridge</span>' : '<span class="text-[17px] font-extrabold tracking-tight">WorkBridge</span>'}</span>`;
+  const logo = (compact) => `<span class="notranslate inline-flex items-center gap-2.5" translate="no"><svg viewBox="0 0 32 32" class="w-8 h-8 shrink-0" aria-hidden="true"><rect width="32" height="32" rx="8" style="fill:rgb(var(--brand-600))"/><path d="M6 21c3-8 17-8 20 0M11 21v-5M16 21v-6M21 21v-5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"/></svg>${compact ? '<span class="sr-only">WorkBridge</span>' : '<span class="text-[17px] font-extrabold tracking-tight">WorkBridge</span>'}</span>`;
 
   WB.ui = {
     esc, money, rate, payRange, date, time, dateTime, ago, todayStr, plural, lines, toDate, c, BTN, icon, icons, btn, iconBtn, avatar, badge, verified, stars, tag, tags, meta,
-    pageHeader, section, stat, empty, emptyCard, tabs, dl, bullets, notice, back, meter, field, input, textarea, select, tagPicker, initTagPickers, formData, showErrors, toast, modal, confirm, busy, logo, toolbar, grid, tile, tileFoot, figures, quote, steps, jobIcon, menu
+    say, more, card, subnav, cardList, pageHeader, section, stat, empty, emptyCard, tabs, dl, bullets, notice, back, meter, field, input, textarea, select, tagPicker, initTagPickers, formData, showErrors, toast, modal, confirm, busy, logo, toolbar, grid, tile, tileFoot, figures, quote, steps, jobIcon, categoryIcon, menu
   };
 })();

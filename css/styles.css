@@ -164,3 +164,19 @@ div[data-menu]:not(.hidden) { animation: wb-menu .16s var(--ease); transform-ori
   *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
   .wb-spinner { animation-duration: .7s !important; }
 }
+
+/* ---------- language (Google Translate widget) ---------- */
+/* Our own switcher replaces Google's banner, dropdown and hover tooltips. */
+#google_translate_element,
+iframe.skiptranslate, .goog-te-banner-frame, .goog-te-balloon-frame, #goog-gt-tt, .goog-tooltip,
+.VIpgJd-ZVi9od-ORHb-OEVmcd, .VIpgJd-ZVi9od-aZ2wEe-wOHMyf, .VIpgJd-yAWNEb-L7lbkb { display: none !important; }
+body { top: 0 !important; position: static !important; }
+.goog-text-highlight, .VIpgJd-yAWNEb-VIpgJd-fmcmS-sn54Q { background: none !important; box-shadow: none !important; }
+html.wb-translating #app { visibility: hidden; }
+
+/* ---------- Hindi ---------- */
+/* Devanagari has marks above and below the letters; give lines a little more room
+   so nothing is clipped and dense cards stay easy to read. */
+html.translated-ltr body { line-height: 1.6; }
+html.translated-ltr .leading-snug { line-height: 1.45; }
+html.translated-ltr .leading-tight, html.translated-ltr .leading-5 { line-height: 1.4; }

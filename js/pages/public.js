@@ -160,7 +160,8 @@
       <div class="max-w-6xl mx-auto h-14 flex items-center gap-4 rounded-full border border-slate-200 bg-white/85 backdrop-blur-md shadow-lg shadow-slate-900/5 pl-4 pr-2">
         <a href="#/" aria-label="WorkBridge home">${U.logo()}</a>
         <nav class="hidden md:flex items-center gap-1 mx-auto" aria-label="Main">${navLink('how', 'How it works')}${navLink('features', 'Features')}${navLink('jobs', 'Open jobs')}</nav>
-        <button type="button" data-action="choose-role" class="ml-auto md:ml-0 rounded-full bg-ink text-white text-sm font-semibold px-5 min-h-[40px] hover:bg-slate-800 transition active:scale-[0.97]">Sign In</button>
+        ${WB.i18n.switcher({ tone: 'ink', cls: 'ml-auto md:ml-0' })}
+        <button type="button" data-action="choose-role" class="rounded-full bg-ink text-white text-sm font-semibold px-5 min-h-[40px] hover:bg-slate-800 transition active:scale-[0.97]">Sign In</button>
       </div>
     </header>
 

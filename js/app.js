@@ -16,23 +16,23 @@
     const id = state.session.userId;
     const unread = S.unreadMessages(role, id);
     if (role === 'worker') {
-      const offers = S.contractsFor('worker', id).filter((k) => k.status === 'Offer Sent').length;
+      const mine = S.contractsFor('worker', id);
+      const waiting = S.pendingInvitations(id) + mine.filter((k) => k.status === 'Offer Sent' || (LIVE_CONTRACT.includes(k.status) && k.milestones.some((m) => m.status === 'Revision Requested'))).length;
       return [
-        ['dashboard', 'Dashboard', 'layout-dashboard'], ['jobs', 'Find Jobs', 'search'], ['contractors', 'Find Contractors', 'building-2'],
-        ['applications', 'My Applications', 'file-text'], ['invitations', 'Invitations', 'mail', S.pendingInvitations(id)],
-        ['messages', 'Messages', 'message-circle', unread], ['contracts', 'My Contracts', 'file-check-2', offers], ['profile', 'My Profile', 'user']
+        ['dashboard', 'Home', 'house'], ['jobs', 'Find Jobs', 'search'], ['contractors', 'Companies', 'building-2'],
+        ['contracts', 'My Jobs', 'hard-hat', waiting], ['messages', 'Messages', 'message-circle', unread], ['profile', 'My Profile', 'user']
       ];
     }
     const contracts = S.contractsFor('contractor', id);
     const review = contracts.filter((k) => (LIVE_CONTRACT.includes(k.status) && k.milestones.some((m) => m.status === 'Submitted')) || k.status === 'Changes Requested' || k.amendment).length;
     return [
-      ['dashboard', 'Dashboard', 'layout-dashboard'], ['workers', 'Find Workers', 'user-search'], ['post-job', 'Post a Job', 'plus-circle'], ['jobs', 'My Job Posts', 'briefcase'],
-      ['applicants', 'Job Applicants', 'users', state.applications.filter((a) => a.contractorId === id && a.status === 'Submitted').length],
-      ['invitations', 'Invitations', 'mail'], ['messages', 'Messages', 'message-circle', unread], ['contracts', 'My Contracts', 'file-check-2', review], ['profile', 'Company Profile', 'building-2']
+      ['dashboard', 'Home', 'house'], ['workers', 'Find Workers', 'user-search'],
+      ['jobs', 'My Jobs', 'briefcase', state.applications.filter((a) => a.contractorId === id && a.status === 'Submitted').length],
+      ['contracts', 'My Workers', 'hard-hat', review], ['messages', 'Messages', 'message-circle', unread], ['profile', 'Company Profile', 'building-2']
     ];
   }
   const prefix = () => (state.session.role === 'contractor' ? 'c' : 'w');
-  const isActive = (key) => current && (current.nav === key || (key === 'post-job' && current.nav === 'post'));
+  const isActive = (key) => current && current.nav === key;
 
   function sidebarCollapsed() {
     let v = null;
@@ -43,10 +43,10 @@
   function navList(items, compact) {
     return `<ul class="space-y-0.5">${items.map(([key, label, ic, count]) => {
       const on = isActive(key);
-      return `<li><a href="#/${prefix()}/${key}" ${on ? 'aria-current="page"' : ''} ${compact ? `title="${label}"` : ''} class="group relative flex items-center gap-3 rounded-[10px] px-3 min-h-[40px] text-sm font-semibold transition-colors ${compact ? 'justify-center' : ''} ${on ? 'bg-side-on text-side-ontext' : 'text-side-text hover:bg-side-hover hover:text-side-strong'}">
+      return `<li><a href="#/${prefix()}/${key}" ${on ? 'aria-current="page"' : ''} ${compact ? `title="${label}"` : ''} class="group relative flex items-center gap-3 rounded-[10px] px-3 min-h-[40px] text-sm font-medium transition-colors ${compact ? 'justify-center' : ''} ${on ? 'bg-side-on text-side-ontext' : 'text-side-text hover:bg-side-hover hover:text-side-strong'}">
         ${on ? '<span class="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-r-full bg-brand-500" aria-hidden="true"></span>' : ''}
         <span class="inline-flex transition-transform ${on ? '' : 'group-hover:translate-x-0.5'}">${icon(ic, 'w-[18px] h-[18px]')}</span><span class="${compact ? 'sr-only' : 'flex-1 truncate'}">${label}</span>
-        ${count ? `<span class="${compact ? 'absolute top-0.5 right-1' : ''} min-w-[19px] h-[19px] px-1.5 rounded-full bg-brand-600 text-white text-[10px] font-bold flex items-center justify-center">${count}<span class="sr-only"> pending</span></span>` : ''}
+        ${count ? `<span class="${compact ? 'absolute top-0.5 right-1' : ''} min-w-[19px] h-[19px] px-1.5 rounded-full bg-brand-600 text-white text-[10px] font-semibold flex items-center justify-center">${count}<span class="sr-only"> pending</span></span>` : ''}
       </a></li>`;
     }).join('')}</ul>`;
   }
@@ -56,7 +56,7 @@
   function roleSwitch(compact) {
     const other = state.session.role === 'worker' ? 'Contractor' : 'Worker';
     if (compact) return `<button type="button" data-action="switch-role" class="w-full min-h-[40px] ${sideBtn}" title="Switch to ${other}" aria-label="Switch to ${other}">${icon('repeat', 'w-[18px] h-[18px]')}</button>`;
-    return `<button type="button" data-action="switch-role" class="w-full !justify-start gap-3 px-3 min-h-[40px] text-sm font-semibold ${sideBtn}">${icon('repeat', 'w-[18px] h-[18px]')}<span>Switch to ${other}</span></button>`;
+    return `<button type="button" data-action="switch-role" class="w-full !justify-start gap-3 px-3 min-h-[40px] text-sm font-medium ${sideBtn}">${icon('repeat', 'w-[18px] h-[18px]')}<span>Switch to ${other}</span></button>`;
   }
 
   function sidebar(compact, drawer) {
@@ -67,6 +67,7 @@
         ${drawer ? `<button type="button" data-action="drawer-close" aria-label="Close menu" class="w-10 h-10 ${sideBtn}">${icon('x', 'w-5 h-5')}</button>` : compact ? '' : `<button type="button" data-action="toggle-sidebar" aria-label="${toggle}" title="${toggle}" class="w-9 h-9 ${sideBtn}">${icon('panel-left-close', 'w-[18px] h-[18px]')}</button>`}
       </div>
       <nav class="flex-1 overflow-y-auto wb-noscrollbar p-3" aria-label="${state.session.role === 'worker' ? 'Worker' : 'Contractor'} navigation">
+        ${state.session.role === 'contractor' ? `<a href="#/c/post-job" ${compact ? 'title="Post a Job" aria-label="Post a Job"' : ''} class="mb-3 flex items-center justify-center gap-2 rounded-[10px] bg-brand-600 hover:bg-brand-500 text-white font-medium text-sm min-h-[44px] transition-colors">${icon('plus', 'w-[18px] h-[18px]')}${compact ? '' : '<span>Post a Job</span>'}</a>` : ''}
         ${navList(navItems(state.session.role), compact)}
       </nav>
       <div class="p-3 border-t border-side-line space-y-1">
@@ -83,24 +84,21 @@
     const action = (name, ic, label) => `<button type="button" data-action="${name}" class="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 text-left">${icon(ic)}${label}</button>`;
     return `<header class="sticky top-0 z-30 h-16 bg-white border-b border-slate-200 flex items-center gap-2 sm:gap-3 px-3 sm:px-6">
       ${U.iconBtn('menu', 'Open menu', { action: 'drawer-open', cls: 'lg:hidden' })}
-      <div class="min-w-0 flex-1 md:flex-none md:w-44 xl:w-56 text-base font-bold truncate">${esc(title)}</div>
-      ${current.fullBleed ? '' : `<form id="global-search" role="search" class="hidden md:block flex-1 max-w-md">
-        <div class="relative"><span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">${icon('search')}</span><input type="search" name="q" class="${c.input} !pl-9 bg-slate-50" placeholder="Search" aria-label="Search WorkBridge" autocomplete="off"></div>
-      </form>`}
+      <div class="min-w-0 flex-1 text-base font-semibold truncate">${esc(title)}</div>
       <div class="ml-auto flex items-center gap-1 sm:gap-2">
-        ${U.iconBtn('search', 'Search', { action: 'open-search', cls: current.fullBleed ? '' : 'md:hidden' })}
+        ${WB.i18n.switcher()}
         <div class="sm:relative" data-menu-wrap>
           ${U.iconBtn('bell', `Notifications${unread ? `, ${unread} unread` : ''}`, { action: 'toggle-menu', badge: unread, data: { menu: 'notes' } })}
           <div id="menu-notes" data-menu class="hidden absolute left-2 right-2 top-[60px] sm:left-auto sm:right-0 sm:top-12 sm:w-[360px] ${c.card} !shadow-xl overflow-hidden z-40">
-            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100"><span class="text-sm font-bold">Notifications</span>${unread ? `<button type="button" data-action="read-all" class="${c.link} !text-xs">Mark all as read</button>` : ''}</div>
+            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-100"><span class="text-sm font-semibold">Notifications</span>${unread ? `<button type="button" data-action="read-all" class="${c.link} !text-xs">Mark all as read</button>` : ''}</div>
             ${notes.length ? `<ul class="divide-y divide-slate-100 max-h-[60vh] overflow-y-auto wb-scroll">${notes.map((n) => WB.noteRow(n, true)).join('')}</ul>` : '<p class="px-4 py-8 text-center text-sm text-slate-500">No notifications</p>'}
             <a href="#/${p}/notifications" class="block text-center py-3 border-t border-slate-100 ${c.link}">View all</a>
           </div>
         </div>
         <div class="relative" data-menu-wrap>
-          <button type="button" data-action="toggle-menu" data-menu="profile" aria-label="Profile menu" aria-haspopup="true" aria-expanded="false" class="flex items-center gap-2 rounded-[10px] p-1 sm:pr-2 hover:bg-slate-100">${U.avatar(me, 'sm')}<span class="hidden sm:flex items-center gap-1 text-sm font-semibold"><span class="hidden lg:inline">${esc((w ? me.name : me.contactName).split(' ')[0])}</span>${icon('chevron-down', 'w-4 h-4 text-slate-400')}</span></button>
+          <button type="button" data-action="toggle-menu" data-menu="profile" aria-label="Profile menu" aria-haspopup="true" aria-expanded="false" class="flex items-center gap-2 rounded-[10px] p-1 sm:pr-2 hover:bg-slate-100">${U.avatar(me, 'sm')}<span class="hidden sm:flex items-center gap-1 text-sm font-medium"><span class="hidden lg:inline">${esc((w ? me.name : me.contactName).split(' ')[0])}</span>${icon('chevron-down', 'w-4 h-4 text-slate-400')}</span></button>
           <div id="menu-profile" data-menu class="hidden absolute right-0 top-12 w-60 ${c.card} !shadow-xl p-2 z-40">
-            <div class="px-3 py-2 border-b border-slate-100 mb-1"><div class="text-sm font-bold truncate">${esc(w ? me.name : me.contactName)}</div><div class="text-xs text-slate-500 truncate">${w ? 'Worker' : esc(me.company)}</div></div>
+            <div class="px-3 py-2 border-b border-slate-100 mb-1"><div class="text-sm font-semibold truncate">${esc(w ? me.name : me.contactName)}</div><div class="text-xs text-slate-500 truncate">${w ? 'Worker' : esc(me.company)}</div></div>
             ${item(`#/${p}/profile`, 'user', 'Profile')}
             ${item(`#/${p}/settings`, 'settings', 'Settings')}
             ${item(`#/${p}/help`, 'life-buoy', 'Help')}
@@ -115,10 +113,10 @@
 
   function bottomNav() {
     const items = navItems(state.session.role);
-    const keys = state.session.role === 'worker' ? [['dashboard', 'Home'], ['jobs', 'Jobs'], ['messages', 'Messages'], ['contracts', 'Contracts']] : [['dashboard', 'Home'], ['workers', 'Workers'], ['jobs', 'Jobs'], ['messages', 'Messages']];
+    const keys = state.session.role === 'worker' ? [['dashboard', 'Home'], ['jobs', 'Jobs'], ['contracts', 'My Jobs'], ['messages', 'Messages']] : [['dashboard', 'Home'], ['workers', 'Workers'], ['jobs', 'My Jobs'], ['messages', 'Messages']];
     return `<nav class="md:hidden fixed bottom-0 inset-x-0 z-30 h-16 bg-white border-t border-slate-200 grid grid-cols-5" aria-label="Quick navigation">
-      ${keys.map(([key, label]) => { const it = items.find((i) => i[0] === key); const on = isActive(key); return `<a href="#/${prefix()}/${key}" ${on ? 'aria-current="page"' : ''} class="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${on ? 'text-brand-700' : 'text-slate-500'}">${on ? '<span class="absolute top-0 w-8 h-[3px] rounded-b-full bg-brand-600" aria-hidden="true"></span>' : ''}${icon(it[2], 'w-5 h-5')}${label}${it[3] ? `<span class="absolute top-1.5 left-1/2 ml-1.5 min-w-[16px] h-4 px-1 rounded-full bg-brand-600 text-white text-[10px] flex items-center justify-center">${it[3]}</span>` : ''}</a>`; }).join('')}
-      <button type="button" data-action="drawer-open" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold text-slate-500">${icon('menu', 'w-5 h-5')}More</button>
+      ${keys.map(([key, label]) => { const it = items.find((i) => i[0] === key); const on = isActive(key); return `<a href="#/${prefix()}/${key}" ${on ? 'aria-current="page"' : ''} class="relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${on ? 'text-brand-700' : 'text-slate-500'}">${on ? '<span class="absolute top-0 w-8 h-[3px] rounded-b-full bg-brand-600" aria-hidden="true"></span>' : ''}${icon(it[2], 'w-5 h-5')}${label}${it[3] ? `<span class="absolute top-1.5 left-1/2 ml-1.5 min-w-[16px] h-4 px-1 rounded-full bg-brand-600 text-white text-[10px] flex items-center justify-center">${it[3]}</span>` : ''}</a>`; }).join('')}
+      <button type="button" data-action="drawer-open" class="flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-slate-500">${icon('menu', 'w-5 h-5')}More</button>
     </nav>`;
   }
 
